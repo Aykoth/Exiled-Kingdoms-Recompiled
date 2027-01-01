@@ -1,6 +1,6 @@
-Exiled Kingdoms Recompiled for Windows. An unofficial port: it plays your own Steam copy and contains no game files.
+Exiled Kingdoms Recompiled for Windows. An unofficial port: it plays your own copy from Steam or GOG and contains no game files.
 
-1. Install Exiled Kingdoms in Steam.
+1. Install Exiled Kingdoms from Steam or GOG.
 2. Unpack this whole ZIP into a folder.
 3. Start "Exiled Kingdoms Recompiled.exe".
 

@@ -9,30 +9,32 @@
 namespace jek_start_screen {
 enum State{READY,MISSING,PARTIAL,OTHER};
 inline const char* name(State s){return s==READY?"ready":s==MISSING?"missing":s==PARTIAL?"partial":"other";}
-// The changes this port makes in memory fit only these classes (game version 1.3.1210 of the Steam Windows edition).
-struct Entry{const char* path;unsigned long crc,size;};
+// The changes this port makes in memory fit only these classes: version 1.3.1210 from Steam, and 1.3.1175 from GOG.
+struct Entry{const char* path;unsigned long crc,size,gog_crc,gog_size;};
 inline constexpr Entry edition[]={
- {"net/fdgames/ek/ExiledKingdoms.class",0xd425b8e9UL,10018},
- {"net/fdgames/UI/P.class",0x646f05a0UL,34549},
- {"net/fdgames/UI/x.class",0x785f0df9UL,13495},
- {"net/fdgames/Render/GameLevelRenderer.class",0x16762f3eUL,23557}};
+ {"net/fdgames/ek/ExiledKingdoms.class",0xd425b8e9UL,10018,0x116bab20UL,9957},
+ {"net/fdgames/UI/P.class",0x646f05a0UL,34549,0x646f05a0UL,34549},
+ {"net/fdgames/UI/x.class",0x785f0df9UL,13495,0x785f0df9UL,13495},
+ {"net/fdgames/Render/GameLevelRenderer.class",0x16762f3eUL,23557,0xc9077218UL,23445}};
 inline State look(const char* game){
  struct stat st{};
  if(stat(game,&st)!=0||!S_ISREG(st.st_mode))return MISSING;
  unzFile z=unzOpen64(game);        // needs the directory at the very end, so a file still being copied does not open
  if(!z)return PARTIAL;
- unsigned found=0;bool same=true;
+ unsigned found=0;bool steam=true,gog=true;
  const int count=int(sizeof(edition)/sizeof(edition[0]));
  // One pass over the directory; unzLocateFile would walk it once for every name.
  int rc=unzGoToFirstFile(z);
  for(;rc==UNZ_OK&&found!=(1u<<count)-1;rc=unzGoToNextFile(z)){
   unz_file_info64 info{};char path[256]{};
   if(unzGetCurrentFileInfo64(z,&info,path,sizeof(path),nullptr,0,nullptr,0)!=UNZ_OK){unzClose(z);return PARTIAL;}
-  for(int i=0;i<count;i++)if(!std::strcmp(path,edition[i].path)){found|=1u<<i;if(info.crc!=edition[i].crc||info.uncompressed_size!=edition[i].size)same=false;}
+  for(int i=0;i<count;i++)if(!std::strcmp(path,edition[i].path)){found|=1u<<i;
+   if(info.crc!=edition[i].crc||info.uncompressed_size!=edition[i].size)steam=false;
+   if(info.crc!=edition[i].gog_crc||info.uncompressed_size!=edition[i].gog_size)gog=false;}
  }
  unzClose(z);
  if(rc!=UNZ_OK&&rc!=UNZ_END_OF_LIST_OF_FILE)return PARTIAL;
- return same&&found==(1u<<count)-1?READY:OTHER;
+ return (steam||gog)&&found==(1u<<count)-1?READY:OTHER;
 }
 // RGBA, 1920x1080, bottom row first, as OpenGL wants it.
 inline unsigned char* picture(const char* archive,State s){

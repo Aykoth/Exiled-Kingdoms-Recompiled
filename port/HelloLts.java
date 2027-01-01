@@ -51,7 +51,7 @@ public final class HelloLts {
     if(j.getJarEntry("com/badlogic/gdx/utils/GdxNativesLoader.class")==null)throw new IOException("Original libGDX absent");
     mark(19,"BYOA archive open PASS");
    }
-   append(game);append(new File("/app0/assets/java17/extra/jek-game-boot-086.jar"));
+   append(game);append(new File("/app0/assets/java17/extra/jek-game-boot-087.jar"));
    mark(21,"Original game and adapter classpaths registered");
    Class<?> c=Class.forName("JekModes",true,HelloLts.class.getClassLoader());
    c.getMethod("main",String[].class).invoke(null,(Object)new String[]{saveFolder(new File("/data/ek-java"),new File("/download0/jek053-user")).getPath()});

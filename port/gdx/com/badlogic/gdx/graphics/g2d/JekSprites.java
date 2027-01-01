@@ -38,7 +38,7 @@ public final class JekSprites {
 				known.put(b, own = new Object[] {combined.get(b), owns.getBoolean(b)});
 			}
 			if ((Boolean)own[1] && custom.get(b) == null) {
-				matrix = ((Matrix4)own[0]).b;
+				matrix = ((Matrix4)own[0]).b();
 				active = b;
 			}
 		} catch (ReflectiveOperationException e) {

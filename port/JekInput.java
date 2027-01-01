@@ -7,7 +7,7 @@ import java.util.*;
  * JekControllers. There is no pointer, except in the PC version: there, mouse and keyboard go to the game as they are
  * for as long as they are the last thing used.
  */
-final class JekInput implements Input {
+final class JekInput extends JekInputEdition {
     static JekInput instance;
     private static final int KEY_C=31,KEY_M=41,INTERACT=61,ESCAPE=131,END=132,UP=19,DOWN=20,LEFT=21,RIGHT=22;
     private final int width,height;
@@ -55,7 +55,7 @@ final class JekInput implements Input {
                 case 4->{place(a,b);mouseButtons|=1<<c;if(c==0)touched=justTouched=true;if(processor!=null)processor.touchDown(lastX,lastY,0,c);}
                 case 5->{place(a,b);mouseButtons&=~(1<<c);if(c==0)touched=false;if(processor!=null)processor.touchUp(lastX,lastY,0,c);}
                 case 6->{place(a,b);if(processor!=null){if(mouseButtons!=0)processor.touchDragged(lastX,lastY,0);else processor.mouseMoved(lastX,lastY);}}
-                case 7->{if(processor!=null)processor.scrolled(-b,-a);}
+                case 7->{if(processor!=null)JekEdition.wheel(processor,-b,-a);}
                 case 8->release();
                 default->{}
             }
@@ -131,7 +131,7 @@ final class JekInput implements Input {
         if(!pad(JekPad.TRIANGLE))gold=0;
         else if(gold==0){ // in a loot window, only the gold
             var take=gameplay&&!touched&&focus.items()?JekHints.goldButton():null;
-            gold=take!=null&&take.ancestorsVisible()?1:2;
+            gold=take!=null&&JekEdition.shown(take)?1:2;
             if(gold==1)press(stage,take);
         }
         backHeld=back;
@@ -286,9 +286,7 @@ final class JekInput implements Input {
     public void setInputProcessor(InputProcessor p){processor=p;}
     public InputProcessor getInputProcessor(){return processor;}
     public void setOnscreenKeyboardVisible(boolean on){if(on&&!keyboard&&!JekDesk.PC)JekPad.textInput(true);}
-    public void setOnscreenKeyboardVisible(boolean on,Input$OnscreenKeyboardType t){setOnscreenKeyboardVisible(on);}
     public void getTextInput(Input$TextInputListener l,String a,String b,String c){throw new UnsupportedOperationException("text dialog");}
-    public void getTextInput(Input$TextInputListener l,String a,String b,String c,Input$OnscreenKeyboardType t){getTextInput(l,a,b,c);}
     public void setCatchBackKey(boolean on){setCatchKey(4,on);}
     public boolean isCatchBackKey(){return isCatchKey(4);}
     public void setCatchMenuKey(boolean on){setCatchKey(82,on);}

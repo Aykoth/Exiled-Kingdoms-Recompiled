@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 . ../config.sh
 J=$JDK17
-mkdir -p host-native/src; cp extra_gl.inc batch.inc audio.inc minimp3.h art-sample.inc hd.inc host-native/src/
+mkdir -p host-native/src; cp extra_gl.inc batch.inc audio.inc matrix.inc minimp3.h art-sample.inc hd.inc host-native/src/
 sed 's|#include "borrowed_bridge.cpp"|#include "host_bridge.cpp"|' dispatch.cpp > host-native/src/dispatch.cpp
 sed -E 's/proc<(PFN[A-Z0-9]+)>\(("gl[A-Za-z0-9]+")\)/JEK_GL(\1,\2)/g;s/^void assert_owner\(\) \{/#define JEK_GL(T,name) ([]()->T{static const T fn=proc<T>(name);return fn;}())\nvoid assert_owner() {/' host-test/bridge-host.cpp > host-native/src/host_bridge.cpp
 out=host-native;flags=(-DJEK_ART_SAMPLE=1)

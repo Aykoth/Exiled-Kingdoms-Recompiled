@@ -86,7 +86,7 @@ final class JekFocus {
             else if(c[i] instanceof Group h)answers(h);
         }
     }
-    private static boolean shown(Actor a){return a.getStage()!=null&&a.ancestorsVisible();}
+    private static boolean shown(Actor a){return a.getStage()!=null&&JekEdition.shown(a);}
     private void validate(){
         collect();
         if(current!=null&&found.contains(current)&&(chosen||age>60))return; // windows settle into place first
@@ -121,7 +121,7 @@ final class JekFocus {
     /** Left, bottom, right, top in stage units. */
     private static float[] box(Actor a){
         Vector2 p=a.localToStageCoordinates(new Vector2(0,0)),q=a.localToStageCoordinates(new Vector2(a.getWidth(),a.getHeight()));
-        return new float[]{p.b,p.c,q.b,q.c};
+        return new float[]{JekEdition.x(p),JekEdition.y(p),JekEdition.x(q),JekEdition.y(q)};
     }
     private boolean reachable(Actor a){
         float[] r=box(a);Actor hit=stage.hit((r[0]+r[2])/2,(r[1]+r[3])/2,true);
@@ -158,7 +158,7 @@ final class JekFocus {
         ScrollPane pane=a.firstAscendant(ScrollPane.class);
         if(pane!=null&&pane.getWidget()!=null){
             Vector2 p=a.localToAscendantCoordinates(pane.getWidget(),new Vector2(0,0));
-            pane.scrollTo(p.b,p.c,a.getWidth(),a.getHeight());pane.updateVisualScroll();
+            pane.scrollTo(JekEdition.x(p),JekEdition.y(p),a.getWidth(),a.getHeight());pane.updateVisualScroll();
         }
         int[] at=center();stage.mouseMoved(at[0],at[1]);
     }
@@ -181,7 +181,7 @@ final class JekFocus {
     int[] center(){return center(current);}
     int[] center(Actor of){
         float[] r=box(of);Vector2 p=stage.stageToScreenCoordinates(new Vector2((r[0]+r[2])/2,(r[1]+r[3])/2));
-        return new int[]{Math.round(p.b),Math.round(p.c)};
+        return new int[]{Math.round(JekEdition.x(p)),Math.round(JekEdition.y(p))};
     }
     void draw(SpriteBatch batch,int height,long nanos){
         if(scope==null||current==null||!shown(current)||!reachable(current))return;
@@ -189,7 +189,7 @@ final class JekFocus {
         float[] r=box(current);
         Vector2 a=stage.stageToScreenCoordinates(new Vector2(r[0],r[1])),b=stage.stageToScreenCoordinates(new Vector2(r[2],r[3]));
         float pulse=2+1.5f*(float)Math.sin(nanos/1.6e8),t=Math.max(3,height/360f);
-        float x=a.b-pulse-t,y=height-a.c-pulse-t,w=b.b-a.b+2*(pulse+t),h=a.c-b.c+2*(pulse+t);
+        float left=JekEdition.x(a),top=JekEdition.y(a),x=left-pulse-t,y=height-top-pulse-t,w=JekEdition.x(b)-left+2*(pulse+t),h=top-JekEdition.y(b)+2*(pulse+t);
         batch.draw(pixel,x,y,w,t);batch.draw(pixel,x,y+h-t,w,t);batch.draw(pixel,x,y,t,h);batch.draw(pixel,x+w-t,y,t,h);
     }
 }

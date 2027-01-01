@@ -20,6 +20,9 @@ public final class JekModes {
     /** The enhanced art is opened once and then serves both games. */
     public static Boolean art;
     private static Path mod;
+    /** The player's copy is the one from GOG (1.3.1175): then this port's own classes for it, in the folder gog of the program, are used. */
+    private static boolean gog;
+    private static final long GOG=0x116bab20L; // checksum of its main class; port/start_screen.hpp has the rest
     private JekModes(){}
 
     public static boolean installed(){return mod!=null&&mod.toFile().isFile();}
@@ -30,6 +33,9 @@ public final class JekModes {
         if(given!=null)mod=Paths.get(given);
         else for(String part:System.getProperty("java.class.path").split(File.pathSeparator))
             if(part.endsWith("exiledkingdoms.exe"))mod=Paths.get(part.substring(0,part.length()-18)+FILE);
+        try(InputStream in=JekModes.class.getClassLoader().getResourceAsStream("net/fdgames/ek/ExiledKingdoms.class")){
+            CRC32 sum=new CRC32();sum.update(in.readAllBytes());gog=sum.getValue()==GOG;
+        }
         screen=new JekGlBridge();
         try{
             do{
@@ -92,6 +98,7 @@ public final class JekModes {
             byte[] b=changed.get(name);if(b!=null)return new ByteArrayInputStream(b);
             ZipEntry e=entry(name);
             if(e!=null)try{return files.getInputStream(e);}catch(IOException x){throw new UncheckedIOException(x);}
+            if(gog&&name.endsWith(".class")){InputStream i=getParent().getResourceAsStream("gog/"+name);if(i!=null)return i;}
             return getParent().getResourceAsStream(name);
         }
         @Override public URL getResource(String name){

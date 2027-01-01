@@ -45,7 +45,7 @@ def default_folder():
 
 def install(folder, game=None):
     """Puts the program into folder, in place of an older version of it. Returns the file that starts it.
-    game: the copy of the game, only when it is not where Steam keeps it."""
+    game: the copy of the game, only when it is not the one that the program finds by itself."""
     folder = Path(folder).expanduser().absolute()
     if folder.exists() and not ours(folder) and (not folder.is_dir() or any(folder.iterdir())):
         raise ValueError(f"{folder} holds something else. Please choose an empty or a new folder.")

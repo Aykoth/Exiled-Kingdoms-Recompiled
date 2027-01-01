@@ -111,7 +111,6 @@ public final class OriginalGameBootHost {
    com.badlogic.gdx.graphics.g2d.JekSprites.on=true;
    if(JekModes.first)log("controller "+JekPad.open());
    final JekInput input=new JekInput(w,h);Gdx.input=input;
-   com.badlogic.gdx.controllers.Controllers.preferredManager="JekControllers";
    Gdx.app=proxy(Application.class,(p,m,a)->switch(m.getName()){
     case "getApplicationListener"->listener[0];
     case "getClipboard"->proxy(com.badlogic.gdx.utils.Clipboard.class,(q,cm,ca)->switch(cm.getName()){
@@ -135,6 +134,7 @@ public final class OriginalGameBootHost {
     case "exit"->{log("game requested exit");exitRequested=true;yield null;}
     default->throw unsupported(m);
    });
+   JekEdition.controllers();log("game "+JekEdition.NAME);
    if(JekModes.first)log("sound "+JekAudio.open());
    Gdx.audio=proxy(Audio.class,(p,m,a)->switch(m.getName()){
     case "newSound"->new JekAudio.Effect((FileHandle)a[0]);
@@ -144,7 +144,7 @@ public final class OriginalGameBootHost {
    // Offline: links do nothing and requests report a network failure to the game's own handler.
    Gdx.net=proxy(Net.class,(p,m,a)->switch(m.getName()){
     case "openURI"->false;
-    case "sendHttpRequest"->{if(a[1]!=null)((Net$HttpResponseListener)a[1]).failed(new java.net.UnknownHostException("offline"));yield null;}
+    case "sendHttpRequest"->{if(a[1]!=null)JekEdition.failed(a[1],new java.net.UnknownHostException("offline"));yield null;}
     case "cancelHttpRequest"->null;
     default->throw unsupported(m);
    });

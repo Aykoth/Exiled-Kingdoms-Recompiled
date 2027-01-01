@@ -1,6 +1,7 @@
 # Copy to config.sh (never committed) and fill in.
 JDK17=/usr/lib/jvm/java-17-openjdk-amd64          # a Java 17 JDK for the PC
-EK_GAME="$HOME/Exiled Kingdoms/exiledkingdoms.exe" # your own copy of the game
+EK_GAME="$HOME/Exiled Kingdoms/exiledkingdoms.exe" # your own copy of the game, from Steam
+EK_GAME_GOG="$HOME/GOG/exiledkingdoms.exe"      # and from GOG; both are only read, to compile against
 # Only for the PS5 program; see docs/BUILD.md
 LLVM_HOME=/usr/lib/llvm-21
 PS5_WORK=      # the folder port/get-ps5-parts.sh filled

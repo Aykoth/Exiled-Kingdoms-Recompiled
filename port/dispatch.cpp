@@ -193,6 +193,7 @@ extern "C" JNIEXPORT void JNICALL Java_GdxGlDispatch_nEndFrame(JNIEnv* e,jclass,
 extern "C" JNIEXPORT void JNICALL Java_GdxGlDispatch_nMergeDraws(JNIEnv*,jclass,jboolean on){batch::enabled=on;}
 #include "extra_gl.inc"
 #include "audio.inc"
+#include "matrix.inc"
 
 /** 0: no enhanced art here. 1: it is there. */
 extern "C" JNIEXPORT jint JNICALL Java_GdxGlDispatch_nArtOpen(JNIEnv* e,jclass,jstring name,jint scale){

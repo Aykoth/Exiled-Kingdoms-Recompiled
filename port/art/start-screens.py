@@ -9,12 +9,12 @@ from plate import own_plate
 W,T=1920,1080;TEXT='/usr/share/fonts/truetype/liberation/LiberationSans-%s.ttf'
 f=lambda size,b='Regular':ImageFont.truetype(TEXT%b,size)
 PATH='/data/ek-java/exiledkingdoms.exe'
-S={'missing':('Your copy of the game is needed',['This port contains no game files. It plays your own copy of Exiled Kingdoms,','the Windows version from Steam.'],
-   ['Easiest: run the Setup program for PC. It finds the game and sends it here.','By hand: in the game\'s Steam folder, take the file exiledkingdoms.exe','and copy it over FTP to the place below.']),
+S={'missing':('Your copy of the game is needed',['This port contains no game files. It plays your own copy of Exiled Kingdoms,','the Windows version from Steam or GOG.'],
+   ['Easiest: run the Setup program for PC. It finds the game and sends it here.','By hand: in the game\'s folder, take the file exiledkingdoms.exe','and copy it over FTP to the place below.']),
  'partial':('The game file is not complete',['If it is still being copied, just wait.'],
    ['If nothing is being copied, the copy was interrupted or the file is damaged.','Copy it again, with the Setup program for PC or over FTP, to the place below.']),
- 'other':('This is a different version of the game',['This port works only with version 1.3.1210, the Windows version from Steam.'],
-   ['Let Steam update the game, or use "Verify integrity of game files" in Steam.','Then send it again, with the Setup program for PC or over FTP, to the place below.'])}
+ 'other':('This is a different version of the game',['This port works with version 1.3.1210 from Steam and 1.3.1175 from GOG.'],
+   ['Let Steam or GOG Galaxy update or repair the game.','Then send it again, with the Setup program for PC or over FTP, to the place below.'])}
 def draw(head,intro,steps):
     im=Image.fromarray(np.uint8(np.clip(own_plate(W,T),0,255)));im=make.title(im,W//2,190,92,False);d=ImageDraw.Draw(im)
     y=415;d.text((W/2,y),head,font=f(58,'Bold'),fill=(255,255,255),anchor='mm');y+=82

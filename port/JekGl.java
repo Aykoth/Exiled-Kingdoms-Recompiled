@@ -222,6 +222,9 @@ final class JekGl implements com.badlogic.gdx.graphics.GL30 {
     public java.lang.String glGetStringi(int a0,int a1){return (java.lang.String)d.invoke("glGetStringi",a0,a1);}
     public void glCopyBufferSubData(int a0,int a1,int a2,int a3,int a4){d.invoke("glCopyBufferSubData",a0,a1,a2,a3,a4);}
     public void glGetUniformIndices(int a0,java.lang.String[] a1,java.nio.IntBuffer a2){d.invoke("glGetUniformIndices",a0,a1,a2);}
+    // the same two as the libGDX of the GOG copy names them
+    public java.lang.String glGetActiveAttrib(int a0,int a1,java.nio.IntBuffer a2,java.nio.Buffer a3){return glGetActiveAttrib(a0,a1,a2,(java.nio.IntBuffer)a3);}
+    public java.lang.String glGetActiveUniform(int a0,int a1,java.nio.IntBuffer a2,java.nio.Buffer a3){return glGetActiveUniform(a0,a1,a2,(java.nio.IntBuffer)a3);}
     public void glGetActiveUniformsiv(int a0,int a1,java.nio.IntBuffer a2,int a3,java.nio.IntBuffer a4){d.invoke("glGetActiveUniformsiv",a0,a1,a2,a3,a4);}
     public int glGetUniformBlockIndex(int a0,java.lang.String a1){return (Integer)d.invoke("glGetUniformBlockIndex",a0,a1);}
     public void glGetActiveUniformBlockiv(int a0,int a1,int a2,java.nio.IntBuffer a3){d.invoke("glGetActiveUniformBlockiv",a0,a1,a2,a3);}

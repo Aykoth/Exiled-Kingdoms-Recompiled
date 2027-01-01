@@ -20,10 +20,9 @@ TITLE = "Exiled Kingdoms Recompiled Setup"
 def command_line(a):
     path = game_file.locate(a.game) if a.game else game_file.find()
     if not path:
-        raise ValueError("No Steam installation of the game was found. Give the file with --game.")
+        raise ValueError("The game was not found on this PC. Give the file with --game.")
     print("Game:", path)
-    game_file.check(path)
-    print("Version", game_file.VERSION, "and complete")
+    print(game_file.check(path), "and complete")
     with console.connect(a.send, a.port) as ftp:
         print({"sent": "Sent and checked.", "present": "The PS5 already has this file."}[console.send(ftp, path)])
 
@@ -37,7 +36,7 @@ def install_here(game, folder, art):
         path = game_file.locate(game)
         game_file.check(path, reading)
         tell("Installing", 0, 1)
-        todo = deck_install.add_to_steam(deck_install.install(folder, None if game_file.find() else path.absolute()))
+        todo = deck_install.add_to_steam(deck_install.install(folder, None if game_file.find() == path else path.absolute()))
         own = deck_install.data_folder()
         if art:
             try:
@@ -94,7 +93,7 @@ def awake():
 def install_line(a):
     path = game_file.locate(a.game) if a.game else game_file.find()
     if not path:
-        raise ValueError("No Steam installation of the game was found. Give the file with --game.")
+        raise ValueError("The game was not found on this PC. Give the file with --game.")
     last = [None]
 
     def tell(text, done, total):
@@ -220,10 +219,10 @@ def window():
             text("<b style='font-size:21px'>Exiled Kingdoms <span style='color:#e27c4e'>Recompiled</span></b><br>"
                  + ("Plays your own copy of the game on the Steam Deck, or sends it to a PS5." if deck else
                     ("Brings your own copy of the game to the PS5 or the Steam Deck." if other else "Sends your own copy of the game to the PS5. Install the port on the PS5 first.")))
-            text("<b>1. Your copy of the game</b> (from Steam)")
+            text("<b>1. Your copy of the game</b> (from Steam or GOG)")
             row = QHBoxLayout()
             self.game = QLineEdit()
-            self.game.setPlaceholderText("The folder where Steam installed Exiled Kingdoms")
+            self.game.setPlaceholderText("The folder where Exiled Kingdoms is installed")
             self.browse = QPushButton("Browse…")
             self.browse.clicked.connect(self.choose)
             row.addWidget(self.game)
@@ -277,7 +276,7 @@ def window():
                 box = QVBoxLayout(tab)
                 box.setSpacing(12)
                 text("<b>2. One file for your Steam Deck</b><br>It holds everything: the program, your copy of the game and, if you want it, "
-                     "the enhanced artwork. Steam does not need to have the game on the Deck.")
+                     "the enhanced artwork. The game does not need to be installed on the Deck.")
                 row = QHBoxLayout()
                 self.target = QLineEdit(self.memory.value("deck", "") or str(Path.home() / "Downloads"))
                 self.where = QPushButton("Browse…")
@@ -351,7 +350,7 @@ def window():
             path = game_file.find()
             if path:
                 self.game.setText(str(path))
-            self.found.setText("Found in Steam." if path else "Not found in Steam on this PC; please choose the folder.")
+            self.found.setText("Found." if path else "Not found on this PC; please choose the folder.")
             self.folder.setText(self.memory.value("folder", "") or str(deck_install.data_folder() if deck else roomy(path)))
 
         def choose(self):
@@ -451,7 +450,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--send", metavar="ADDRESS", help="address of the PS5; works without the window")
     p.add_argument("--port", type=int, default=2121)
-    p.add_argument("--game", help="exiledkingdoms.exe or its folder; found through Steam when left out")
+    p.add_argument("--game", help="exiledkingdoms.exe or its folder; found in the folders of Steam and GOG when left out")
     if deck_install.available():
         p.add_argument("--install", metavar="FOLDER", nargs="?", const=str(deck_install.default_folder()), help="install the game on this Steam Deck or Linux PC; works without the window")
         p.add_argument("--artwork", metavar="FILE", help="with --install: use this enhanced-art.pak, made on another PC")

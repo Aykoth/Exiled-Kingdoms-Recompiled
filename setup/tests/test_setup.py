@@ -105,10 +105,10 @@ class Tests(unittest.TestCase):
         (self.ps5 / "data").mkdir(parents=True)
         self.game = self.t / "Exiled Kingdoms" / game_file.NAME
         self.game.parent.mkdir()
-        content = {n: n.encode() * 9 for n in game_file.EDITION}
-        old = game_file.EDITION
-        game_file.EDITION = {n: (zlib.crc32(b), len(b)) for n, b in content.items()}
-        self.addCleanup(setattr, game_file, "EDITION", old)
+        content = {n: n.encode() * 9 for n in game_file.EDITIONS["Steam 1.3.1210"]}
+        old = game_file.EDITIONS
+        game_file.EDITIONS = {"Steam 1.3.1210": {n: (1, 1) for n in content}, "GOG 1.3.1175": {n: (zlib.crc32(b), len(b)) for n, b in content.items()}}
+        self.addCleanup(setattr, game_file, "EDITIONS", old)
         with zipfile.ZipFile(self.game, "w") as z:
             for n, b in content.items():
                 z.writestr(n, b)
@@ -132,7 +132,7 @@ class Tests(unittest.TestCase):
 
     def test_other_version(self):
         n = "net/fdgames/UI/x.class"
-        game_file.EDITION[n] = (1, 2)
+        game_file.EDITIONS["GOG 1.3.1175"][n] = (1, 2)
         with self.assertRaisesRegex(ValueError, "different version"):
             game_file.check(self.game)
 

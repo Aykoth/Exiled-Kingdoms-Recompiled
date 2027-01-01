@@ -4,23 +4,35 @@ import java.util.*;
 import java.util.regex.*;
 import java.util.zip.*;
 
-/** Finds and checks the player's own Steam copy, then runs it with the port in a second Java. */
+/** Finds and checks the player's own copy from Steam or GOG, then runs it with the port in a second Java. */
 public final class Start {
     /** The Linux version and the Windows version of Steam; the game inside is the same. */
     static final String[] GAME={"exiledkingdoms.jar","exiledkingdoms.exe"};
-    // As in port/start_screen.hpp: the port fits only these classes (1.3.1210).
-    static final Object[][] EDITION={{"net/fdgames/ek/ExiledKingdoms.class",0xd425b8e9L,10018L},{"net/fdgames/UI/P.class",0x646f05a0L,34549L},
-        {"net/fdgames/UI/x.class",0x785f0df9L,13495L},{"net/fdgames/Render/GameLevelRenderer.class",0x16762f3eL,23557L}};
+    // As in port/start_screen.hpp: the port fits only these classes, 1.3.1210 from Steam and 1.3.1175 from GOG.
+    static final Object[][] EDITION={{"net/fdgames/ek/ExiledKingdoms.class",0xd425b8e9L,10018L,0x116bab20L,9957L},{"net/fdgames/UI/P.class",0x646f05a0L,34549L,0x646f05a0L,34549L},
+        {"net/fdgames/UI/x.class",0x785f0df9L,13495L,0x785f0df9L,13495L},{"net/fdgames/Render/GameLevelRenderer.class",0x16762f3eL,23557L,0xc9077218L,23445L}};
     static final boolean WINDOWS=System.getProperty("os.name").startsWith("Windows");
     /** Where Steam is, from its own entry in the registry, then the usual folder. */
     static List<String> steam(){
         List<String> all=new ArrayList<>();
-        for(String[] q:new String[][]{{"HKCU\\Software\\Valve\\Steam","SteamPath"},{"HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam","InstallPath"}})try{
-            Process p=new ProcessBuilder("reg","query",q[0],"/v",q[1]).redirectErrorStream(true).start();
+        registry(all,"HKCU\\Software\\Valve\\Steam","SteamPath");registry(all,"HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam","InstallPath");
+        all.add("C:\\Program Files (x86)\\Steam");return all;
+    }
+    private static void registry(List<String> all,String key,String value){
+        try{
+            Process p=new ProcessBuilder("reg","query",key,"/v",value).redirectErrorStream(true).start();
             String out=new String(p.getInputStream().readAllBytes(),System.getProperty("sun.jnu.encoding","Cp1252"));
             Matcher m=Pattern.compile("REG_SZ\\s+(.+)").matcher(out);if(m.find())all.add(m.group(1).trim());
         }catch(IOException e){/* not there */}
-        all.add("C:\\Program Files (x86)\\Steam");return all;
+    }
+    /** Where GOG's installer, GOG Galaxy and Heroic put the game. */
+    static List<String> gog(String home){
+        List<String> all=new ArrayList<>();
+        if(WINDOWS){
+            registry(all,"HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games\\1091791464","path");
+            all.addAll(List.of("C:\\GOG Games\\Exiled Kingdoms","C:\\Program Files (x86)\\GOG Galaxy\\Games\\Exiled Kingdoms"));
+        }else for(String s:new String[]{"GOG Games","Games/Heroic"})for(String t:new String[]{"","/game"})all.add(home+"/"+s+"/Exiled Kingdoms"+t);
+        return all;
     }
     static Path find(String home)throws IOException{
         Set<Path> libraries=new LinkedHashSet<>();
@@ -30,13 +42,18 @@ public final class Start {
             if(Files.isRegularFile(list)){Matcher m=Pattern.compile("\"path\"\\s+\"([^\"]+)\"").matcher(Files.readString(list));while(m.find())libraries.add(Paths.get(m.group(1).replace("\\\\","\\")));}
         }
         for(Path l:libraries)for(String n:GAME){Path g=l.resolve("steamapps/common/Exiled Kingdoms").resolve(n);if(Files.isRegularFile(g))return g;}
+        for(String s:gog(home))for(String n:GAME){Path g=Paths.get(s).resolve(n);if(Files.isRegularFile(g))return g;}
         return null;
     }
     static String wrong(Path game){
         try(ZipFile z=new ZipFile(game.toFile())){
-            for(Object[] e:EDITION){ZipEntry f=z.getEntry((String)e[0]);if(f==null||f.getCrc()!=(Long)e[1]||f.getSize()!=(Long)e[2])return "This is a different version of the game. Version 1.3.1210 from Steam is needed.\nLet Steam update the game, or verify its files.";}
-            return null;
-        }catch(IOException e){return "The game file is damaged or not complete.\nIn Steam, use \"Verify integrity of game files\".";}
+            for(int k=1;k<5;k+=2){ // Steam, GOG
+                boolean fits=true;
+                for(Object[] e:EDITION){ZipEntry f=z.getEntry((String)e[0]);fits&=f!=null&&f.getCrc()==(Long)e[k]&&f.getSize()==(Long)e[k+1];}
+                if(fits)return null;
+            }
+            return "This is a different version of the game. Needed is 1.3.1210 from Steam or 1.3.1175 from GOG.\nLet Steam or GOG Galaxy update the game, or repair its files.";
+        }catch(IOException e){return "The game file is damaged or not complete.\nRepair it in Steam or GOG Galaxy, or install it again.";}
     }
     static void fail(String text)throws Exception{
         System.err.println(text);
@@ -53,11 +70,11 @@ public final class Start {
     }
     static final String NAME="Exiled Kingdoms Recompiled";
     static void window(){try{javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName());}catch(Exception e){/* the plain look then */}}
-    /** Not in Steam's folders: the player shows where it is, once. */
+    /** Not in the usual folders: the player shows where it is, once. */
     static Path ask(Path remembered)throws IOException{
         if(Files.isRegularFile(remembered)){Path p=Paths.get(Files.readString(remembered).trim());if(Files.isRegularFile(p))return p;}
         window();
-        if(javax.swing.JOptionPane.showConfirmDialog(null,"Exiled Kingdoms was not found in Steam's folders.\nInstall it in Steam, or press OK to choose your exiledkingdoms.exe.",NAME,javax.swing.JOptionPane.OK_CANCEL_OPTION)!=0)System.exit(0);
+        if(javax.swing.JOptionPane.showConfirmDialog(null,"Exiled Kingdoms was not found.\nInstall it from Steam or GOG, or press OK to choose your exiledkingdoms.exe.",NAME,javax.swing.JOptionPane.OK_CANCEL_OPTION)!=0)System.exit(0);
         var f=new javax.swing.JFileChooser();f.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("exiledkingdoms.exe","exe","jar"));
         if(f.showOpenDialog(null)!=javax.swing.JFileChooser.APPROVE_OPTION)System.exit(0);
         Path p=f.getSelectedFile().toPath();String w=wrong(p);
@@ -69,8 +86,9 @@ public final class Start {
         String home=System.getenv("HOME"),given=System.getenv("EK_GAME"),data=System.getenv(WINDOWS?"LOCALAPPDATA":"XDG_DATA_HOME");
         Path game=given!=null?Paths.get(given):find(home);
         Path own=Paths.get(data!=null&&!data.isEmpty()?data:home+"/.local/share").resolve("exiled-kingdoms-recompiled");Files.createDirectories(own.resolve("user"));
+        if(game==null&&Files.isRegularFile(own.resolve(GAME[1])))game=own.resolve(GAME[1]);
         if(WINDOWS&&(game==null||!Files.isRegularFile(game)))game=ask(own.resolve("game.txt"));
-        if(game==null||!Files.isRegularFile(game))fail("Your copy of the game is needed.\nInstall Exiled Kingdoms in Steam, then start this again.");
+        if(game==null||!Files.isRegularFile(game))fail("Your copy of the game is needed.\nInstall Exiled Kingdoms from Steam or GOG, then start this again."+(WINDOWS?"":"\nIf it is somewhere else, copy exiledkingdoms.exe to "+own+"/"));
         String w=wrong(game);if(w!=null)fail(w);
         Path log=own.resolve("log.txt");if(Files.exists(log))Files.move(log,own.resolve("log-before.txt"),StandardCopyOption.REPLACE_EXISTING);
         List<String> c=new ArrayList<>(List.of(here.resolve(WINDOWS?"java/bin/javaw.exe":"java/bin/java").toString(),"-Xmx768m","-XX:+UseSerialGC","-Djek.desktop=true","-Djek.hud="+Objects.requireNonNullElse(System.getenv("EK_HUD"),WINDOWS?size():"1.15"),

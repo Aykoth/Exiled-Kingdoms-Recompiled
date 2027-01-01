@@ -41,12 +41,12 @@ final class JekPick {
     static boolean several(){return !JekInput.mouse&&count()>1;}
     static void draw(Batch b,JekPadFont f){
         int n=count();if(n<2||JekInput.mouse)return;
-        var a=(Actor)icons[index];if(!a.isVisible()||!a.ancestorsVisible())return;
+        var a=(Actor)icons[index];if(!a.isVisible()||!JekEdition.shown(a))return;
         if(pixel==null){Pixmap m=new Pixmap(1,1,Pixmap$Format.RGBA8888);m.drawPixel(0,0,0xffd24aff);pixel=new Texture(m);m.dispose();}
-        var at=a.localToStageCoordinates(new Vector2(0,0));float x=at.b-3,y=at.c-3,w=a.getWidth()+6,h=a.getHeight()+6;
+        var at=a.localToStageCoordinates(new Vector2(0,0));float x=JekEdition.x(at)-3,y=JekEdition.y(at)-3,w=a.getWidth()+6,h=a.getHeight()+6;
         b.draw(pixel,x,y,w,3);b.draw(pixel,x,y+h-3,w,3);b.draw(pixel,x,y,3,h);b.draw(pixel,x+w-3,y,3,h);
         var talk=GameData.a().player.activables[index].d();String name=talk==null||talk.c()==null?"":talk.c().replaceAll("\\[[^\\]]*\\]","").trim();
-        float right=((Actor)icons[0]).localToStageCoordinates(new Vector2(icons[0]==null?0:((Actor)icons[0]).getWidth(),0)).b;
-        f.pick(b,name,at.b+a.getWidth()/2,right,at.c-3);
+        float right=JekEdition.x(((Actor)icons[0]).localToStageCoordinates(new Vector2(((Actor)icons[0]).getWidth(),0)));
+        f.pick(b,name,x+3+a.getWidth()/2,right,y);
     }
 }

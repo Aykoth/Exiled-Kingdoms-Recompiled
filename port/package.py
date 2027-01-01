@@ -47,7 +47,8 @@ e=files['eboot.bin'];assert version.encode() in e and f'jek-game-boot-{number}'.
 assert sha(files['sce_module/libc.prx']).startswith('e6ff45d1')
 bad=[n for n in files if n.lower().endswith(('.exe','.sav','.pak','.npy')) or n.rsplit('/',1)[-1]=='config.sh'];assert not bad,bad
 import io
-bad=[n for n in zipfile.ZipFile(io.BytesIO(files[A+f'/extra/jek-game-boot-{number}.jar'])).namelist() if not n.endswith('/') and(n.startswith('net/') or n.startswith('com/') and n!='com/badlogic/gdx/graphics/g2d/JekSprites.class')];assert not bad,bad
+own=[n.removeprefix('gog/') for n in zipfile.ZipFile(io.BytesIO(files[A+f'/extra/jek-game-boot-{number}.jar'])).namelist() if not n.endswith('/')];assert own.count('OriginalGameBootHost.class')==2
+bad=[n for n in own if (n.startswith('net/') or n.startswith('com/') and n!='com/badlogic/gdx/graphics/g2d/JekSprites.class')];assert not bad,bad
 home=str(pathlib.Path.home()).encode();print('files naming the home folder:',[n for n,b in files.items() if home in b] or 'none')
 with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as z:
     for n in sorted(files):

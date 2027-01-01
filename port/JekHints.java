@@ -84,7 +84,7 @@ final class JekHints {
             if(quickWindow==null){Class<?> c=Class.forName("net.fdgames.UI.a.U");chosen=field(c,"a");quickWindow=field(c,"k");}
             if(chosen.getInt(null)<0)return;
             var w=(com.badlogic.gdx.scenes.scene2d.Actor)quickWindow.get(null);
-            if(w==null||w.getStage()==null||!w.ancestorsVisible())chosen.setInt(null,-1);
+            if(w==null||w.getStage()==null||!JekEdition.shown(w))chosen.setInt(null,-1);
         }catch(ReflectiveOperationException e){OriginalGameBootHost.log("quick slot choice "+e);}
     }
     static boolean slotChosen(Object quickSlots){

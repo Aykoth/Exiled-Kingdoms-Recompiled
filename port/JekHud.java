@@ -21,7 +21,7 @@ final class JekHud extends Actor {
         // Skills stand in two columns without a gap; make room for a name below each, and between the longer names on the left and the others.
         // The game needs a width of 1200 for its places; on a smaller screen the skills would lie beyond the right edge.
         if(slots[0]!=null&&slots[0].getStage()==s){
-            float right=slots[0].localToStageCoordinates(new com.badlogic.gdx.math.Vector2(slots[0].getWidth(),0)).b;
+            float right=JekEdition.x(slots[0].localToStageCoordinates(new com.badlogic.gdx.math.Vector2(slots[0].getWidth(),0)));
             if(right>s.getWidth()-8)for(int j=0;j<4;j++)if(slots[j]!=null)slots[j].setX(slots[j].getX()-(right+20-s.getWidth()));
         }
         for(int j=0;j<8;j++)if(slots[j]!=null&&slots[j].getParent()!=null){slots[j].setY(LABEL+(j%4)*(slots[j].getHeight()+LABEL));if(j>3)slots[j].setX(slots[0].getX()-90);}
@@ -58,13 +58,13 @@ final class JekHud extends Actor {
         if(!(net.fdgames.assets.GameAssets.ab instanceof JekPadFont f))return;
         JekPick.draw(b,f);
         for(int j=0;j<4;j++){
-            var a=found[j];if(a==null||a.getStage()!=stage||!a.ancestorsVisible())continue;
+            var a=found[j];if(a==null||a.getStage()!=stage||!JekEdition.shown(a))continue;
             var at=a.localToStageCoordinates(new com.badlogic.gdx.math.Vector2(0,0));
-            f.under(b,j,at.b,at.c-(j==0?15:j==1?15:3)); // the portraits have a bar of their own below
+            f.under(b,j,JekEdition.x(at),JekEdition.y(at)-(j==0?15:j==1?15:3)); // the portraits have a bar of their own below
         }
         for(int j=0;j<13;j++){
-            var a=slots[j];if(a==null||a.getStage()!=stage||!a.isVisible()||!a.ancestorsVisible())continue;
-            var at=a.localToStageCoordinates(new com.badlogic.gdx.math.Vector2(a.getWidth()/2,0));f.slot(b,j,at.b,at.c);
+            var a=slots[j];if(a==null||a.getStage()!=stage||!a.isVisible()||!JekEdition.shown(a))continue;
+            var at=a.localToStageCoordinates(new com.badlogic.gdx.math.Vector2(a.getWidth()/2,0));f.slot(b,j,JekEdition.x(at),JekEdition.y(at));
         }
     }
 }
