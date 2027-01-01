@@ -14,5 +14,10 @@ final class JekPad {
     private static native void nTextInput(boolean on);
     private static native String nTakeText();
     private static native void nClose();
+    /** PC version: mouse and keyboard, in groups of four: 1 key down, 2 key up, 3 character, 4 mouse button down, 5 up, 6 moved, 7 wheel, 8 another window is in front. */
+    static native void nPc();
+    static native int nEvents(int[] out);
+    static native int nCursor(java.nio.ByteBuffer pixels,int w,int h,int x,int y);
+    static native void nPoint(int cursor,boolean show);
     private JekPad(){}
 }

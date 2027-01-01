@@ -17,7 +17,7 @@ final class JekHints {
     private static boolean spent;
 
     private static ControllerCommand name(ControllerCommand c,String button){
-        ControllerCommand n=new ControllerCommand(c.type,c.id){@Override public String toString(){return JekDesk.ON&&!button.equals("Square")&&!button.equals("Triangle")?JekDesk.button(button):button;}};
+        ControllerCommand n=new ControllerCommand(c.type,c.id){@Override public String toString(){return JekInput.mouse?c.type==null?"":c.toString():JekDesk.ON&&!button.equals("Square")&&!button.equals("Triangle")?JekDesk.button(button):button;}};
         n.povIndex=c.povIndex;return n;
     }
     static void frame(Stage stage){
@@ -36,7 +36,7 @@ final class JekHints {
             var ui=net.fdgames.UI.P.a();
             Object icons=field(ui.getClass(),"ac").get(ui),take=field(ui.g.getClass(),"aW").get(ui.g);
             Object first=java.lang.reflect.Array.get(icons,0);
-            interact=(com.badlogic.gdx.scenes.scene2d.Actor)first;
+            interact=(com.badlogic.gdx.scenes.scene2d.Actor)first;JekPick.use(icons);
             // Both classes keep the font they first saw, which is the game's.
             if(net.fdgames.assets.GameAssets.ab instanceof JekPadFont f){field(net.fdgames.UI.M.class,"i").set(null,f);field(take.getClass(),"e").set(null,f);}
             field(first.getClass(),"j").setBoolean(first,true);field(take.getClass(),"a").setBoolean(take,true);
@@ -70,7 +70,7 @@ final class JekHints {
             }}
             var t3=goldButton();
             if(t3!=null){
-                over.setBoolean(t3,true);t3.a(TRIANGLE);Cell c=t3.getCell(t3.getLabel());
+                over.setBoolean(t3,!JekInput.mouse);t3.a(TRIANGLE);Cell c=t3.getCell(t3.getLabel());
                 if(c!=null&&c.getPadLeft()!=34){c.padLeft(34).padRight(10);t3.invalidateHierarchy();}
             }
             // Take All has R2 only while no item is chosen.
@@ -160,6 +160,7 @@ final class JekHints {
          "Este parece un buen momento para [BLUE]guardar el juego[]. Exiled Kingdoms es letal, así que ¡guarda a menudo! <p><p>Mantén [BLUE]L3[] para guardar rápido y [BLUE]R3[] para cargar, o usa [BLUE]Options y Guardar[].",
          "Este parece um bom momento para [BLUE]salvar o jogo[]. Exiled Kingdoms é letal, então salve sempre! <p><p>Segure [BLUE]L3[] para salvar rápido e [BLUE]R3[] para carregar, ou use [BLUE]Options e Salvar[]."}};
     static String texts(String table){
+        if(JekDesk.PC)return table; // the game's own tips are about mouse and keyboard
         String[] lines=table.split("\n",-1);int changed=0;
         java.util.List<String> head=Arrays.asList(lines[0].replace("\r","").split("\t"));
         int[] at={head.indexOf("EN"),head.indexOf("SP"),head.indexOf("PT")};

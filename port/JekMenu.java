@@ -58,12 +58,35 @@ final class JekMenu extends Window {
                 extended.put(a,true);
                 // The forum, wiki and news icons only open a web browser, which this platform does not offer.
                 links.clearChildren();
-                links.add(button("Cheats","mainMenuButton",b->cheats(stage))).width(240).height(49.5f);links.row();
-                links.add(button("Trophies","mainMenuButton",b->trophies(stage))).width(240).height(49.5f).padTop(13.75f);links.row();
+                // Two to a row, so that the menu is no taller than on the smallest screen it has to fit.
+                Table pair=new Table();
+                pair.add(button("Cheats","mainMenuButton",b->cheats(stage))).width(115).height(49.5f);
+                pair.add(button("Trophies","mainMenuButton",b->trophies(stage))).width(115).height(49.5f).padLeft(10);
+                links.add(pair);links.row();
                 links.add(button("Display","mainMenuButton",b->display(stage))).width(240).height(49.5f).padTop(13.75f);
+                links.row();
+                // Only with the player's own copy of the mod in place; Setup cannot make that file yet.
+                if(JekModes.sorrow||JekModes.installed())links.add(button(JekModes.sorrow?"Exiled Kingdoms":"Sorrow Mod","mainMenuButton",b->sorrow(stage))).width(240).height(49.5f).padTop(13.75f);
                 menu.getCell(links).padTop(0).spaceTop(13.75f);menu.invalidateHierarchy();
+                if(JekModes.problem){JekModes.problem=false;tell(stage,"Sorrow stopped because of an error, so this is the normal game again.\n\nIf it happens each time, make the Sorrow file again with Setup.");}
             }
         }
+    }
+    /** Counts down the pictures that still show "Loading" before the other game starts. */
+    static int leaving;
+    private static void sorrow(Stage stage){
+        if(leaving>0)return;
+        if(JekModes.sorrow||JekModes.installed()){
+            JekMenu w=new JekMenu(620,170);w.add(label("Loading "+(JekModes.sorrow?"Exiled Kingdoms":"Sorrow Mod")+"...",null,1.3f));w.show(stage);leaving=3;return;
+        }
+        tell(stage,"Sorrow is a large fan-made mod with new quests, lands and companions. It is not included here.\n\nTo add it, download the mod's Android app and choose it in Setup on your PC. Setup then sends it here.");
+    }
+    private static void tell(Stage stage,String text){
+        JekMenu w=new JekMenu(760,430);
+        w.add(label("Sorrow Mod",null,1.2f)).padBottom(14);w.row();
+        Label l=label(text,null,1f);
+        l.setWrap(true);w.add(l).width(660);w.row();
+        w.add(button("Back","menuButton",b->hide())).width(220).height(48).padTop(18);w.show(stage);
     }
     private static void cheats(Stage stage){
         JekMenu w=new JekMenu(560,716);
@@ -76,12 +99,15 @@ final class JekMenu extends Window {
         w.show(stage);
     }
     private static void display(Stage stage){
-        JekMenu w=new JekMenu(620,JekDesk.ON?338:400);
+        JekMenu w=new JekMenu(620,JekDesk.ON&&!JekDesk.PC?338:400);
         w.add(label("Display",null,1.2f)).padBottom(8);w.row();
         w.add(label("Now showing "+JekDisplay.now(),null,1f)).padBottom(14);w.row();
         Label note=label("",null,0.95f);
         if(!JekDesk.ON){w.add(button(JekDisplay.text(),"menuButton",b->{
             JekDisplay.next();b.setText(JekDisplay.text());note.setText("Used the next time you start the game.");
+        })).width(480).height(54).padBottom(8);w.row();}
+        if(JekDesk.PC){w.add(button(JekDisplay.windowText(),"menuButton",b->{
+            JekDisplay.nextWindow();b.setText(JekDisplay.windowText());note.setText("Used the next time you start the game.");
         })).width(480).height(54).padBottom(8);w.row();}
         w.add(button(JekDisplay.artText(),"menuButton",b->{
             if(!JekDisplay.hasArt()){note.setText("The enhanced art is not installed.");return;}

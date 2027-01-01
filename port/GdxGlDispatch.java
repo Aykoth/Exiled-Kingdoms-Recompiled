@@ -60,7 +60,22 @@ public final class GdxGlDispatch {
     // The core profile has no default vertex array, so object zero maps to one of ours.
     private final int fallbackVao,streamIndices;
     private final int[] streamVertices=new int[16];
-    GdxGlDispatch(){fallbackVao=nGen(2);streamIndices=nGen(1);nglBindVertexArray(fallbackVao);}
+    /** Everything made on the graphics card: textures, buffers, vertex arrays, programs, shaders, and what the simple calls make. */
+    private final List<BitSet> made=List.of(new BitSet(),new BitSet(),new BitSet(),new BitSet(),new BitSet(),new BitSet(),new BitSet());
+    private int gen(int kind){int id=nGen(kind);made.get(kind).set(id);return id;}
+    private void delete(int kind,int id){made.get(kind).clear(id);nDelete(kind,id);}
+    private int keep(int kind,int id){made.get(kind).set(id);return id;}
+    /** Before the other game starts: what this one left behind is given back. */
+    void release(){
+        int n=0;for(BitSet b:made)n+=b.cardinality();
+        nglUseProgram(0);ints(SIMPLE.get("glBindFramebuffer"),0x8D40,0);
+        for(int kind=0;kind<3;kind++)for(int id:made.get(kind).stream().toArray())nDelete(kind,id);
+        made.get(3).stream().forEach(GdxGlDispatch::nglDeleteProgram);made.get(4).stream().forEach(GdxGlDispatch::nglDeleteShader);
+        made.get(5).stream().forEach(id->ints(SIMPLE.get("glDeleteFramebuffer"),id));made.get(6).stream().forEach(id->ints(SIMPLE.get("glDeleteRenderbuffer"),id));
+        for(BitSet b:made)b.clear();
+        OriginalGameBootHost.log("graphics objects given back: "+n);
+    }
+    GdxGlDispatch(){fallbackVao=gen(2);streamIndices=gen(1);nglBindVertexArray(fallbackVao);}
     void bindVao(int id){nglBindVertexArray(id==0?fallbackVao:id);}
     // Client-side vertex and index arrays (box2dlights) are copied to streaming buffers.
     private void clientVertices(int index,int size,int type,boolean norm,int stride,Buffer p){
@@ -114,18 +129,19 @@ public final class GdxGlDispatch {
         Integer simple=SIMPLE.get(n);
         if(simple!=null){
             int r=ints(simple,args(a));
+            switch(n){case "glGenFramebuffer"->made.get(5).set(r);case "glGenRenderbuffer"->made.get(6).set(r);case "glDeleteFramebuffer"->made.get(5).clear(i(a,0));case "glDeleteRenderbuffer"->made.get(6).clear(i(a,0));}
             return n.startsWith("glIs")?(Object)(r!=0):(Object)r;
         }
         switch(n){
-            case "glCreateShader": return nglCreateShader((Integer)a[0]);
-            case "glCreateProgram": return nglCreateProgram();
+            case "glCreateShader": return keep(4,nglCreateShader((Integer)a[0]));
+            case "glCreateProgram": return keep(3,nglCreateProgram());
             case "glGetError": return nglGetError();
             case "glCompileShader": nglCompileShader((Integer)a[0]); return null;
             case "glAttachShader": nglAttachShader((Integer)a[0], (Integer)a[1]); return null;
             case "glLinkProgram": nglLinkProgram((Integer)a[0]); return null;
             case "glUseProgram": nglUseProgram((Integer)a[0]); return null;
-            case "glDeleteShader": nglDeleteShader((Integer)a[0]); return null;
-            case "glDeleteProgram": nglDeleteProgram((Integer)a[0]); return null;
+            case "glDeleteShader": made.get(4).clear(i(a,0));nglDeleteShader((Integer)a[0]); return null;
+            case "glDeleteProgram": made.get(3).clear(i(a,0));nglDeleteProgram((Integer)a[0]); return null;
             case "glBindBuffer": if(i(a,0)!=GL20.GL_ARRAY_BUFFER&&i(a,0)!=GL20.GL_ELEMENT_ARRAY_BUFFER)throw new UnsupportedOperationException("Only vertex/index buffer targets qualified"); nglBindBuffer(i(a,0),i(a,1)); return null;
             case "glBindTexture": nglBindTexture((Integer)a[0], (Integer)a[1]); return null;
             case "glBindVertexArray": bindVao(i(a,0)); return null;
@@ -151,18 +167,18 @@ public final class GdxGlDispatch {
             case "glUniform4f": nglUniform4f((Integer)a[0], (Float)a[1], (Float)a[2], (Float)a[3], (Float)a[4]); return null;
             case "glDrawArrays": nglDrawArrays((Integer)a[0], (Integer)a[1], (Integer)a[2]); return null;
             case "glGetString": return nString(i(a,0));
-            case "glGenTexture": return nGen(0);
-            case "glGenBuffer": return nGen(1);
-            case "glDeleteTexture": nDelete(0,i(a,0));return null;
-            case "glDeleteBuffer": nDelete(1,i(a,0));return null;
+            case "glGenTexture": return gen(0);
+            case "glGenBuffer": return gen(1);
+            case "glDeleteTexture": delete(0,i(a,0));return null;
+            case "glDeleteBuffer": delete(1,i(a,0));return null;
             case "glGenVertexArrays": case "glDeleteVertexArrays": {
                 int count=i(a,0); boolean gen=n.startsWith("glGen"); if(count<0)throw new IllegalArgumentException("count");
                 if(a.length==2&&a[1] instanceof IntBuffer p){
                     if(p.remaining()<count||(gen&&p.isReadOnly()))throw new IllegalArgumentException("VAO buffer");
-                    for(int j=0;j<count;j++)if(gen)p.put(p.position()+j,nGen(2));else nDelete(2,p.get(p.position()+j));
+                    for(int j=0;j<count;j++)if(gen)p.put(p.position()+j,gen(2));else delete(2,p.get(p.position()+j));
                 } else if(a.length==3&&a[1] instanceof int[] p){
                     int off=i(a,2);Objects.checkFromIndexSize(off,count,p.length);
-                    for(int j=0;j<count;j++)if(gen)p[off+j]=nGen(2);else nDelete(2,p[off+j]);
+                    for(int j=0;j<count;j++)if(gen)p[off+j]=gen(2);else delete(2,p[off+j]);
                 }else throw new UnsupportedOperationException(n);
                 return null;
             }

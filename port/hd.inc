@@ -1,6 +1,22 @@
 // 065: enhanced art. The pack (made by setup/artwork.py) holds pages of compressed pieces, found by the pixels of the original picture.
 // The game keeps its own pictures and sizes. A sprite is drawn from the pages once they are here and from the original until then,
 // so a missing or refused page costs nothing but sharpness. Pages live in a few big textures that are made once and used again.
+#ifdef _WIN32
+// Names are UTF-8 here but not in fopen, and long has only 32 bits.
+inline std::FILE* open_file(const char* name){wchar_t w[1024];size_t n=0;
+    for(const unsigned char* p=reinterpret_cast<const unsigned char*>(name);*p&&n<1020;){
+        unsigned c=*p++;int more=c>=0xF0?3:c>=0xE0?2:c>=0xC0?1:0;c&=more==3?7u:more==2?15u:more==1?31u:127u;
+        while(more-->0&&*p)c=c<<6|(*p++&63u);
+        if(c>0xFFFF){c-=0x10000;w[n++]=static_cast<wchar_t>(0xD800+(c>>10));c=0xDC00+(c&0x3FF);}
+        w[n++]=static_cast<wchar_t>(c);}
+    w[n]=0;return _wfopen(w,L"rb");}
+inline int go_to(std::FILE* f,long long at,int from){return _fseeki64(f,at,from);}
+inline long long position(std::FILE* f){return _ftelli64(f);}
+#else
+inline std::FILE* open_file(const char* name){return std::fopen(name,"rb");}
+inline int go_to(std::FILE* f,long long at,int from){return std::fseek(f,static_cast<long>(at),from);}
+inline long long position(std::FILE* f){return std::ftell(f);}
+#endif
 namespace hd {
 constexpr int ARRAYS=4,PIXELS=2048,EARLY=3,READERS=3,WAITING=4;
 struct Sheet{uint64_t key;uint16_t w,h;uint32_t first,count,unused;};
@@ -36,14 +52,14 @@ void unpack(const unsigned char* from,int size,unsigned char* to){
 }
 
 int SDLCALL reader(void*){
-    std::FILE* f=std::fopen(path.c_str(),"rb");std::vector<unsigned char> packed(page_bytes());
+    std::FILE* f=open_file(path.c_str());std::vector<unsigned char> packed(page_bytes());
     for(;;){
         SDL_SemWait(wake);int page=-1;std::vector<unsigned char> b;
         for(;;SDL_Delay(2)){std::lock_guard<std::mutex> g(lock);if(todo.empty())break;if(working>=WAITING)continue; // bounded memory
             page=todo.front();todo.pop_front();++working;if(!spare.empty()){b=std::move(spare.back());spare.pop_back();}break;}
         if(page<0)continue;
         const long long at=base+static_cast<long long>(page)*static_cast<long long>(level_bytes(0)+level_bytes(1)+level_bytes(2))+(skip?static_cast<long long>(level_bytes(0)):0);
-        if(!f||std::fseek(f,static_cast<long>(at),SEEK_SET)!=0||std::fread(packed.data(),1,packed.size(),f)!=packed.size())b.clear();
+        if(!f||go_to(f,at,SEEK_SET)!=0||std::fread(packed.data(),1,packed.size(),f)!=packed.size())b.clear();
         else{b.resize(page_bytes()*4);unpack(packed.data(),side,b.data());unpack(packed.data()+level_bytes(skip),side/2,b.data()+level_bytes(skip)*4);}
         std::lock_guard<std::mutex> g(lock);done.push_back({page,std::move(b)});
     }
@@ -51,14 +67,14 @@ int SDLCALL reader(void*){
 /** Reads the list of the pack. False when there is none or it is not usable. */
 bool open(const char* name,int scale){
     if(present)return true;
-    std::FILE* f=std::fopen(name,"rb");if(!f)return false;
+    std::FILE* f=open_file(name);if(!f)return false;
     unsigned char head[32];uint32_t n[5];bool ok=std::fread(head,1,32,f)==32&&std::memcmp(head,"JEKHD001",8)==0;
     if(ok){std::memcpy(n,head+8,20);ok=n[0]<5000&&n[1]<400000&&n[2]<65535&&n[3]==PIXELS;}
     if(ok){sheets.resize(n[0]);rects.resize(n[1]);
         ok=std::fread(sheets.data(),sizeof(Sheet),n[0],f)==n[0]&&std::fread(rects.data(),sizeof(Rect),n[1],f)==n[1];
         for(const Sheet& s:sheets)ok=ok&&s.first<=n[1]&&s.count<=n[1]-s.first;
         for(const Rect& r:rects)ok=ok&&r.page<n[2]&&r.x0<r.x1&&r.y0<r.y1;}
-    if(ok){std::fseek(f,0,SEEK_END);ok=std::ftell(f)>=static_cast<long>(n[4]+static_cast<long long>(n[2])*static_cast<long long>(level_bytes(0)+level_bytes(1)+level_bytes(2)));}
+    if(ok){go_to(f,0,SEEK_END);ok=position(f)>=static_cast<long long>(n[4]+static_cast<long long>(n[2])*static_cast<long long>(level_bytes(0)+level_bytes(1)+level_bytes(2)));}
     std::fclose(f);if(!ok){sheets.clear();rects.clear();return false;}
     skip=scale>1?0:1;side=PIXELS>>skip;base=n[4];path=name;where.assign(n[2],-1);asked.assign(n[2],0);
     for(size_t i=0;i<sheets.size();i++)by_key[sheets[i].key]=static_cast<int>(i);

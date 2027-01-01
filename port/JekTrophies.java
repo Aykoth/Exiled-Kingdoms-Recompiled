@@ -97,7 +97,7 @@ final class JekTrophies {
             "Rg","Played 250 hours with the same character","You are officially a citizen of the Exiled Kingdoms now.",
             "SA","Traveller","You have crossed a Deep Gate and visited another world. Please send a postcard!");
     }
-    static void init(Path root){file=root.resolve("ps5-trophies.properties");earned=JekCheats.load(file);}
+    static void init(Path root,boolean sorrow){file=root.resolve(sorrow?"ps5-trophies-sorrow.properties":"ps5-trophies.properties");earned=JekCheats.load(file);}
     /** True only while the game's achievement checks run, so its other online features stay off. */
     static boolean checking;
     private static List<java.lang.reflect.Method> checks;

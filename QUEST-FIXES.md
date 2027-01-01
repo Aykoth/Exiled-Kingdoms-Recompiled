@@ -2,7 +2,7 @@
 
 The original game has places where a quest can get stuck for good. This list names every one that the port repairs, quest by quest, and tells you **where to look**.
 
-> **Not in 0.9.0.** These fixes come with the next version, for the PS5 and the Steam Deck.
+> **In version 0.9.1 and later**, for the PS5 and the Steam Deck.
 >
 > **Spoilers:** this page tells where things are and how quests go on.
 

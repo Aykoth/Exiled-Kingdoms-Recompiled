@@ -29,7 +29,7 @@ JavaVM*vm=nullptr;
 JNIEnv*env=nullptr;
 FILE*logfile=nullptr;
 FILE*persistent_log=nullptr;
-static constexpr const char* journal_path="/data/JEK004-01.000.078-checkpoints.log";
+static constexpr const char* journal_path="/data/JEK004-01.000.086-checkpoints.log";
 unsigned checkpoint_sequence=0;
 long long startup_log_us=0;
 std::atomic<long long> vm_print_us{0};
@@ -46,7 +46,7 @@ void journal(const char*message){
  if(!persistent_log||!keep(message))return;
  unsigned seq=++checkpoint_sequence;
  size_t room=sizeof(journal_buffer)-journal_used;
- int n=std::snprintf(journal_buffer+journal_used,room,"JEK004 build=01.000.078 seq=%06u t_us=%lld %s\n",seq,jek_timing::elapsed(),message);
+ int n=std::snprintf(journal_buffer+journal_used,room,"JEK004 build=01.000.086 seq=%06u t_us=%lld %s\n",seq,jek_timing::elapsed(),message);
  if(n<0||static_cast<size_t>(n)>=room){++journal_dropped;return;}
  journal_used+=static_cast<size_t>(n);
 }
@@ -157,11 +157,11 @@ void finish(int i,int rc,const char*text){status[i]=rc? -1:1;char buffer[384];st
 void run(int i){
  if(i==0){
   if(initialized){finish(i,-1710,"Already initialized; relaunch to repeat");return;}
-  logfile=std::fopen("/data/JEK004-01.000.078-vm.log","a");
+  logfile=std::fopen("/data/JEK004-01.000.086-vm.log","a");
   if(!logfile){finish(i,errno?errno:-1711,"Cannot create private probe log");return;}
   start_persistent_journal();
   if(!persistent_log){finish(i,-1721,"Persistent journal preflight FAILED; abort before VM");return;}
-  stage("JEK-004 01.000.078 BYOA original game boot diagnostic");
+  stage("JEK-004 01.000.086 BYOA original game boot diagnostic");
   for(auto*p=__jvm_init_array_start;p!=__jvm_init_array_end;++p)if(*p)(*p)();
   initialized=true;finish(i,0,"Core constructors completed");return;
  }
@@ -183,9 +183,10 @@ void run(int i){
    // setting avoids the initial getcwd comparison without altering File/NIO APIs.
    {const_cast<char*>("-Dsun.nio.fs.chdirAllowed=true"),nullptr},
    {const_cast<char*>("-Djava.io.tmpdir=/download0"),nullptr},{const_cast<char*>("-Duser.home=/download0"),nullptr},
-   {const_cast<char*>("-Djava.class.path=/app0/assets/java17/classes:/data/ek-java/exiledkingdoms.exe:/app0/assets/java17/extra/jek-game-boot-078.jar"),nullptr},
+   {const_cast<char*>("-Djava.class.path=/app0/assets/java17/classes:/data/ek-java/exiledkingdoms.exe:/app0/assets/java17/extra/jek-game-boot-086.jar"),nullptr},
    {const_cast<char*>("--add-opens=java.base/jdk.internal.loader=ALL-UNNAMED"),nullptr},
-   {const_cast<char*>("-XX:ErrorFile=/data/JEK004-01.000.078-hs-error-%p.log"),nullptr},
+   {const_cast<char*>("--add-exports=java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED"),nullptr},
+   {const_cast<char*>("-XX:ErrorFile=/data/JEK004-01.000.086-hs-error-%p.log"),nullptr},
    {const_cast<char*>("vfprintf"),reinterpret_cast<void*>(&print_vm)},
    {const_cast<char*>("exit"),reinterpret_cast<void*>(&exit_vm)},{const_cast<char*>("abort"),reinterpret_cast<void*>(&abort_vm)}
   };

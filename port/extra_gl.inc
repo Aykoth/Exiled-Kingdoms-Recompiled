@@ -98,6 +98,51 @@ void open_first_pad(){
 #else
 SDL_GameController* pad=nullptr;
 std::string typed;
+// Mouse and keyboard for the PC version: groups of four numbers, read by JekInput once per frame.
+std::vector<jint> pc;bool pc_on=false;std::vector<SDL_Cursor*>* cursors=nullptr;
+void note(int kind,int a,int b=0,int c=0){if(pc_on&&pc.size()<4*256)pc.insert(pc.end(),{kind,a,b,c});}
+int gdx_key(const SDL_Keysym& k){
+    const SDL_Keycode s=k.sym;
+    if(s>='a'&&s<='z')return 29+(s-'a');
+    if(s>='0'&&s<='9')return 7+(s-'0');
+    // the row of numbers also where it types letters without Shift, as on a French keyboard
+    if(k.scancode>=SDL_SCANCODE_1&&k.scancode<=SDL_SCANCODE_9&&(s<'a'||s>'z'))return 8+(k.scancode-SDL_SCANCODE_1);
+    if(k.scancode==SDL_SCANCODE_0)return 7;
+    if(s>=SDLK_F1&&s<=SDLK_F12)return 244+(s-SDLK_F1);
+    if(s>=SDLK_KP_1&&s<=SDLK_KP_9)return 145+(s-SDLK_KP_1);
+    switch(s){
+        case SDLK_UP:return 19;case SDLK_DOWN:return 20;case SDLK_LEFT:return 21;case SDLK_RIGHT:return 22;case SDLK_KP_0:return 144;
+        case SDLK_COMMA:return 55;case SDLK_PERIOD:return 56;case SDLK_LALT:return 57;case SDLK_RALT:return 58;case SDLK_LSHIFT:return 59;case SDLK_RSHIFT:return 60;
+        case SDLK_TAB:return 61;case SDLK_SPACE:return 62;case SDLK_RETURN:case SDLK_KP_ENTER:return 66;case SDLK_BACKSPACE:return 67;case SDLK_BACKQUOTE:return 68;
+        case SDLK_MINUS:case SDLK_KP_MINUS:return 69;case SDLK_EQUALS:return 70;case SDLK_LEFTBRACKET:return 71;case SDLK_RIGHTBRACKET:return 72;case SDLK_BACKSLASH:return 73;
+        case SDLK_SEMICOLON:return 74;case SDLK_QUOTE:return 75;case SDLK_SLASH:case SDLK_KP_DIVIDE:return 76;case SDLK_KP_PLUS:return 81;case SDLK_KP_MULTIPLY:return 17;
+        case SDLK_PAGEUP:return 92;case SDLK_PAGEDOWN:return 93;case SDLK_DELETE:return 112;case SDLK_LCTRL:return 129;case SDLK_RCTRL:return 130;case SDLK_ESCAPE:return 131;
+        case SDLK_END:return 132;case SDLK_INSERT:return 133;case SDLK_HOME:return 3;default:return 0;
+    }
+}
+void note_event(const SDL_Event& e){
+    if(!pc_on)return;
+    switch(e.type){
+        case SDL_KEYDOWN:{
+            const int k=gdx_key(e.key.keysym);if(k&&!e.key.repeat)note(1,k);
+            const char typed_key=k==67?8:k==66?13:k==112?127:0;if(typed_key)note(3,typed_key);
+            break;}
+        case SDL_KEYUP:{const int k=gdx_key(e.key.keysym);if(k)note(2,k);break;}
+        case SDL_TEXTINPUT:for(const unsigned char* p=reinterpret_cast<const unsigned char*>(e.text.text);*p;){ // UTF-8, basic plane
+            int c=*p++,more=c>=0xF0?3:c>=0xE0?2:c>=0xC0?1:0;if(more)c&=0x3F>>more;
+            while(more-->0&&*p)c=c<<6|(*p++&0x3F);
+            if(c>=32&&c<0xFFFF)note(3,c);}
+            break;
+        case SDL_MOUSEBUTTONDOWN:case SDL_MOUSEBUTTONUP:{
+            const int b=e.button.button==SDL_BUTTON_LEFT?0:e.button.button==SDL_BUTTON_RIGHT?1:e.button.button==SDL_BUTTON_MIDDLE?2:-1;
+            if(b>=0)note(e.type==SDL_MOUSEBUTTONDOWN?4:5,e.button.x,e.button.y,b);
+            break;}
+        case SDL_MOUSEMOTION:if(pc.size()>=4&&pc[pc.size()-4]==6){pc[pc.size()-3]=e.motion.x;pc[pc.size()-2]=e.motion.y;}else note(6,e.motion.x,e.motion.y);break;
+        case SDL_MOUSEWHEEL:note(7,e.wheel.y,e.wheel.x);break;
+        case SDL_WINDOWEVENT:if(e.window.event==SDL_WINDOWEVENT_FOCUS_LOST)note(8,0);break;
+        default:break;
+    }
+}
 bool quit_requested=false,text_done=false;
 void open_first_pad(){
     for(int i=0;!pad&&i<SDL_NumJoysticks();++i)if(SDL_IsGameController(i))pad=SDL_GameControllerOpen(i);
@@ -129,6 +174,9 @@ extern "C" JNIEXPORT jstring JNICALL Java_JekPad_nOpen(JNIEnv* e,jclass){
 extern "C" JNIEXPORT void JNICALL Java_JekPad_nPoll(JNIEnv* e,jclass,jintArray out){
     SDL_Event ev;
     while(SDL_PollEvent(&ev)){
+#ifdef JEK_DESKTOP
+        note_event(ev);
+#endif
         if(ev.type==SDL_QUIT)quit_requested=true;
         else if(ev.type==SDL_TEXTINPUT)typed+=ev.text.text;
         else if(ev.type==SDL_KEYDOWN&&ev.key.keysym.scancode==SDL_SCANCODE_RETURN)text_done=true;
@@ -165,3 +213,24 @@ extern "C" JNIEXPORT void JNICALL Java_JekPad_nClose(JNIEnv*,jclass){
     if(pad){PAD_CLOSE(pad);pad=nullptr;}
     if(SDL_WasInit(PAD_SYSTEM))SDL_QuitSubSystem(PAD_SYSTEM);
 }
+#ifdef JEK_DESKTOP
+/** The PC version only: from here on, mouse and keyboard are passed on. */
+extern "C" JNIEXPORT void JNICALL Java_JekPad_nPc(JNIEnv*,jclass){pc_on=true;SDL_StartTextInput();}
+extern "C" JNIEXPORT jint JNICALL Java_JekPad_nEvents(JNIEnv* e,jclass,jintArray out){
+    const jint n=std::min<jint>(e->GetArrayLength(out),static_cast<jint>(pc.size()));
+    if(n>0)e->SetIntArrayRegion(out,0,n,pc.data());
+    pc.clear();return n/4;
+}
+/** One of the game's own mouse pointers, 32 bits a pixel. Returns its number. */
+extern "C" JNIEXPORT jint JNICALL Java_JekPad_nCursor(JNIEnv* e,jclass,jobject pixels,jint w,jint h,jint x,jint y){
+    static std::vector<SDL_Cursor*> all;
+    void* p=e->GetDirectBufferAddress(pixels);if(!p||e->GetDirectBufferCapacity(pixels)<jlong(w)*h*4)return -1;
+    SDL_Surface* s=SDL_CreateRGBSurfaceWithFormatFrom(p,w,h,32,w*4,SDL_PIXELFORMAT_RGBA32);if(!s)return -1;
+    SDL_Cursor* c=SDL_CreateColorCursor(s,x,y);SDL_FreeSurface(s);if(!c)return -1;
+    all.push_back(c);cursors=&all;return static_cast<jint>(all.size()-1);
+}
+extern "C" JNIEXPORT void JNICALL Java_JekPad_nPoint(JNIEnv*,jclass,jint id,jboolean show){
+    if(cursors&&id>=0&&id<static_cast<jint>(cursors->size()))SDL_SetCursor((*cursors)[static_cast<size_t>(id)]);
+    SDL_ShowCursor(show?SDL_ENABLE:SDL_DISABLE);
+}
+#endif

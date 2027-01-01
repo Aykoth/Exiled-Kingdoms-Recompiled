@@ -7,6 +7,7 @@ final class JekDisplay {
     private static long frames;
     private static int scale=1;
     private static boolean art;
+    static int scale(){return scale;}
     /** Files.exists answers no for files that are there on the PS5; File.exists is right. */
     private static boolean there(Path p){return p.toFile().exists();}
     static void init(Path root,int outputScale){
@@ -15,7 +16,7 @@ final class JekDisplay {
     }
     /** Looks for the player's enhanced pictures beside the game. */
     static void openArt(Path pack){
-        art=Files.isRegularFile(pack)&&GdxGlDispatch.nArtOpen(pack.toString(),scale)!=0;
+        if(JekModes.art==null)JekModes.art=Files.isRegularFile(pack)&&GdxGlDispatch.nArtOpen(pack.toString(),scale)!=0;art=JekModes.art;
         GdxGlDispatch.nArtUse(!there(plain));
         OriginalGameBootHost.log("enhanced art "+(art?"found":"not installed or not usable")+", "+artText());
     }
@@ -33,6 +34,13 @@ final class JekDisplay {
         catch(IOException e){OriginalGameBootHost.log("cannot save the artwork choice "+e);}
     }
     static String size="";
+    /** PC version: full screen or a window. Start reads the file before the game begins. */
+    private static Path window(){return plain.resolveSibling("pc-window");}
+    static String windowText(){return "Screen:  "+(there(window())?"Window":"Full screen");}
+    static void nextWindow(){
+        try{if(!Files.deleteIfExists(window()))Files.createFile(window());OriginalGameBootHost.log(windowText());}
+        catch(IOException e){OriginalGameBootHost.log("cannot save the window choice "+e);}
+    }
     static String now(){return size;}
     static String text(){return "Resolution:  "+(there(big)?"4K":"1080p");}
     static void next(){

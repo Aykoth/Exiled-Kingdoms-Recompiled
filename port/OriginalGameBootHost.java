@@ -32,9 +32,15 @@ public final class OriginalGameBootHost {
  static class Internal extends FileHandle{
   Internal(String path){super(path,com.badlogic.gdx.Files$FileType.b);}
   // The tips name the mouse and keys; the game's own file stays as it is.
-  @Override public String readString(String charset){String s=super.readString(charset);return path().equals("data/ui/strings/texts.txt")?JekHints.texts(s):s;}
+  @Override public String readString(String charset){String s=super.readString(charset);return path().equals("data/ui/strings/texts.txt")?JekHints.texts(s):JekQuests.text(path(),s);}
+  @Override public java.io.Reader reader(String charset){String s=JekQuests.map(path());return s==null?super.reader(charset):new java.io.StringReader(s);}
  }
- static final class HostCursor implements Cursor{public void dispose(){}} // the console shows no cursor
+ /** The console shows no cursor; the PC version shows the game's own. */
+ static final class HostCursor implements Cursor{
+  final int id;
+  HostCursor(Object[] a){var p=(com.badlogic.gdx.graphics.Pixmap)a[0];id=JekDesk.PC?JekPad.nCursor(p.getPixels(),p.getWidth(),p.getHeight(),(Integer)a[1],(Integer)a[2]):-1;}
+  public void dispose(){}
+ }
  static volatile boolean exitRequested;
  static final List<Runnable> posted=new ArrayList<>();
  static final List<LifecycleListener> lifecycle=new ArrayList<>();
@@ -46,14 +52,20 @@ public final class OriginalGameBootHost {
   try{step.run();log("shutdown "+what+" PASS");return earlier;}
   catch(Throwable t){StringWriter w=new StringWriter();t.printStackTrace(new PrintWriter(w));HelloLts.mark(99,"shutdown "+what+" FAIL "+w);return earlier==null?t:earlier;}
  }
+ /** A Sorrow save has places and things that the normal game does not know, so the two never see each other's saves. */
+ static String sorrowPath(String path){
+  String p=Paths.get(path).normalize().toString().replace(File.separatorChar,'/');
+  return p.equals("data/saves")||p.startsWith("data/saves/")?"data/saves-sorrow"+p.substring(10):path;
+ }
  public static void main(String[] args)throws Exception{
   if(args.length!=1)throw new IllegalArgumentException("isolated writable directory required");
   Path root=Paths.get(args[0]).toAbsolutePath().normalize();java.nio.file.Files.createDirectories(root);
   JekCheats.installGuards();JekScale.install();
+  final boolean sorrow=JekModes.sorrow;
   log("native gdx64 load");
-  System.loadLibrary("gdx64");Class<?> c=Class.forName("com.badlogic.gdx.utils.GdxNativesLoader");
+  System.loadLibrary("gdx64");System.loadLibrary("jekglbridge");Class<?> c=Class.forName("com.badlogic.gdx.utils.GdxNativesLoader");
   Field loaded=c.getDeclaredField("b");loaded.setAccessible(true);loaded.setBoolean(null,true);
-  try(JekGlBridge context=new JekGlBridge()){
+  final JekGlBridge context=JekModes.screen;{
    int scale=GdxGlDispatch.nOutputScale(),w=context.drawableWidth()/scale,h=context.drawableHeight()/scale;log("context "+context.version()+" "+w+"x"+h+" output scale "+scale);
    JekDisplay.init(root,scale);JekDisplay.size=w*scale+" x "+h*scale;JekArtShader.enabled=scale>1;
    GdxGlDispatch dispatch=new GdxGlDispatch();GL30 gl=dispatch.gl();Gdx.gl=Gdx.gl20=gl;Gdx.gl30=gl;
@@ -74,8 +86,9 @@ public final class OriginalGameBootHost {
     case "getSafeInsetLeft","getSafeInsetRight","getSafeInsetTop","getSafeInsetBottom"->0;
     case "isGL30Available"->true;
     case "getGL20","getGL30"->gl;
-    case "newCursor"->new HostCursor();
-    case "setCursor","setSystemCursor"->null;
+    case "newCursor"->new HostCursor(a);
+    case "setCursor"->{if(a[0] instanceof HostCursor k)JekInput.cursor(k.id);yield null;}
+    case "setSystemCursor"->null;
     case "isFullscreen","supportsDisplayModeChange","supportsExtension"->false; // optional extensions not exposed by narrow compatibility adapter
     case "isContinuousRendering"->true;
     case "requestRendering","setContinuousRendering"->null;
@@ -90,13 +103,13 @@ public final class OriginalGameBootHost {
      return new Internal(rel.toString());
     }
     if(n.equals("local")||n.equals("external")||(n.equals("getFileHandle")&&a.length==2&&Set.of("Local","External").contains(((Enum<?>)a[1]).name()))){
-     Path target=root.resolve((String)a[0]).normalize();if(!target.startsWith(root))throw new IllegalArgumentException("external path outside test root");
+     Path target=root.resolve(sorrow?sorrowPath((String)a[0]):(String)a[0]).normalize();if(!target.startsWith(root))throw new IllegalArgumentException("external path outside test root");
      return new FileHandle(target.toFile());
     }
     throw unsupported(m);
    });
    com.badlogic.gdx.graphics.g2d.JekSprites.on=true;
-   log("controller "+JekPad.open());
+   if(JekModes.first)log("controller "+JekPad.open());
    final JekInput input=new JekInput(w,h);Gdx.input=input;
    com.badlogic.gdx.controllers.Controllers.preferredManager="JekControllers";
    Gdx.app=proxy(Application.class,(p,m,a)->switch(m.getName()){
@@ -122,7 +135,7 @@ public final class OriginalGameBootHost {
     case "exit"->{log("game requested exit");exitRequested=true;yield null;}
     default->throw unsupported(m);
    });
-   log("sound "+JekAudio.open());
+   if(JekModes.first)log("sound "+JekAudio.open());
    Gdx.audio=proxy(Audio.class,(p,m,a)->switch(m.getName()){
     case "newSound"->new JekAudio.Effect((FileHandle)a[0]);
     case "newMusic"->new JekAudio.Track((FileHandle)a[0]);
@@ -153,7 +166,7 @@ public final class OriginalGameBootHost {
     case "C"->new com.badlogic.gdx.math.Rectangle();
     default->throw unsupported(m); // device id, purchase and licence services stay unimplemented
    });
-   JekGdx.init();JekCheats.init(root);JekTrophies.init(root);
+   JekGdx.init();JekCheats.init(root);JekTrophies.init(root,sorrow);
    log("original game constructor ENTER");
    ExiledKingdoms game=new ExiledKingdoms(resolver);listener[0]=game;
    log("original game constructor PASS");
@@ -178,15 +191,16 @@ public final class OriginalGameBootHost {
      delta[0]=Math.min(0.1f,elapsed/1e9f);if(elapsed>worst)worst=elapsed;
      ++frameId[0];++frames;
      String current=screenName(game);
-     if(!current.equals(screen)){log("startup frame "+frameId[0]+" screen "+screen+" -> "+current+" ms="+(now-start)/1_000_000);screen=current;JekHints.repairItems();}
+     if(!current.equals(screen)){log("startup frame "+frameId[0]+" screen "+screen+" -> "+current+" ms="+(now-start)/1_000_000);screen=current;JekHints.repairItems();JekQuests.repair();}
      JekScale.playing=screen.equals("net.fdgames.a.a");
      input.frame(delta[0],screen.equals("net.fdgames.a.a"));
-     if(input.quitRequested())exitRequested=true;
+     if(input.quitRequested()){JekModes.again=false;exitRequested=true;}
      JekPadFont.install();
      runPosted();
      JekLevel.frame();
      JekTrophies.frame(screen.equals("net.fdgames.a.a"),now);
      JekCheats.frame(screen.equals("net.fdgames.a.a"));
+     JekQuests.frame(screen.equals("net.fdgames.a.a"));
      long drawing=System.nanoTime();game.render();renderTime+=System.nanoTime()-drawing;
      if(input.focus.active()){
       gl.glViewport(0,0,w,h);gl.glDisable(GL20.GL_SCISSOR_TEST);
@@ -196,6 +210,7 @@ public final class OriginalGameBootHost {
      for(int e;(e=gl.glGetError())!=0&&glErrors<40;glErrors++)log("startup frame "+frameId[0]+" GL error 0x"+Integer.toHexString(e)+" screen="+screen);
      GdxGlDispatch.nEndFrame(stats);drawsIn+=stats[0];drawsOut+=stats[1];glTime+=stats[2];
      long showing=System.nanoTime();context.present();presentTime+=System.nanoTime()-showing;JekDisplay.frame();
+     if(JekMenu.leaving>0&&--JekMenu.leaving==0){JekModes.change();exitRequested=true;}
      long spent=System.nanoTime()-now;
      if(JekDesk.ON){if(spent<8_000_000L)Thread.sleep((9_000_000L-spent)/1_000_000L);} // the screen sets the pace, 60 or 90; this only holds a hidden window
      else if(spent<15_000_000L)Thread.sleep((16_000_000L-spent)/1_000_000L);
@@ -213,8 +228,8 @@ public final class OriginalGameBootHost {
    LifecycleListener[] ends;synchronized(lifecycle){ends=lifecycle.toArray(new LifecycleListener[0]);}
    for(LifecycleListener l:ends)failure=stop("lifecycle",()->{l.pause();l.dispose();},failure);
    failure=stop("game dispose",game::dispose,failure);
-   stop("sound",JekAudio::close,null);
-   stop("controller",JekPad::close,null);
+   if(JekModes.again||sorrow&&failure!=null){stop("sounds",JekAudio::release,null);stop("graphics",dispatch::release,null);}
+   else{stop("sound",JekAudio::close,null);stop("controller",JekPad::close,null);}
    if(failure instanceof Exception x)throw x;
    if(failure instanceof Error x)throw x;
   }

@@ -39,6 +39,9 @@ extern "C" JNIEXPORT void JNICALL Java_JekGlBridge_nativeOpen(JNIEnv* env,jclass
     }
     try {
         SDL_SetMainReady();
+#ifdef _WIN32
+        SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS,"permonitorv2"); // real pixels, whatever size Windows draws text at
+#endif
         if(SDL_InitSubSystem(SDL_INIT_VIDEO))throw std::runtime_error(SDL_GetError());
         initialized=true;
         auto attr=[](SDL_GLattr a,int v) {if(SDL_GL_SetAttribute(a,v))throw std::runtime_error(SDL_GetError());};

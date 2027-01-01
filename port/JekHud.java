@@ -48,8 +48,15 @@ final class JekHud extends Actor {
             if(a instanceof Group h)search(h);
         }
     }
+    private static boolean windowOpen(){
+        Object[] a=stage.getRoot().getChildren().a;
+        for(int i=stage.getRoot().getChildren().b-1;i>=0;i--)if(a[i] instanceof com.badlogic.gdx.scenes.scene2d.ui.Window w&&w.isVisible())return true;
+        return false;
+    }
     @Override public void draw(Batch b,float alpha){
-        if(JekInput.instance.focus.active()||!(net.fdgames.assets.GameAssets.ab instanceof JekPadFont f))return;
+        if(JekInput.mouse?windowOpen():JekInput.instance.focus.active())return;
+        if(!(net.fdgames.assets.GameAssets.ab instanceof JekPadFont f))return;
+        JekPick.draw(b,f);
         for(int j=0;j<4;j++){
             var a=found[j];if(a==null||a.getStage()!=stage||!a.ancestorsVisible())continue;
             var at=a.localToStageCoordinates(new com.badlogic.gdx.math.Vector2(0,0));

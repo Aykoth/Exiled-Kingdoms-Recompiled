@@ -23,7 +23,11 @@ final class JekPadFont extends BitmapFont {
     }
     @Override public GlyphLayout draw(Batch b,CharSequence text,float x,float y){
         // The game draws key names, and only those, at half size in its interface colour.
-        if(getScaleX()==0.5f&&text instanceof String key&&getCache().getColor().equals(net.fdgames.UI.P.b)&&key.length()>1)switch(key){
+        if(getScaleX()==0.5f&&text instanceof String key&&getCache().getColor().equals(net.fdgames.UI.P.b)&&key.length()>1)if(JekInput.mouse){
+            var k=net.fdgames.ek.Settings.b;
+            if(key.equals("[]"))return null; // a button that only the controller has
+            if(k!=null&&(key.equals("["+k.interact+"]")||key.equals("["+k.invTake+"]")||key.equals("["+k.invDrop+"]")))return hint(b,key,x,y);
+        }else switch(key){
             case "[R2]":case "[Square]":case "[Triangle]":return hint(b,key,x,y);
             default:
         }
@@ -33,23 +37,36 @@ final class JekPadFont extends BitmapFont {
     private GlyphLayout hint(Batch b,String text,float x,float y){
         for(int i=0;i<2;i++){
             var k=JekHints.itemButton(i==0);
-            if(k!=null&&k.isVisible()&&x==k.getX()+k.getWidth()/2-16&&y==k.getY()+3)return itemHint(b,i==0,k);
+            if(k!=null&&k.isVisible()&&x==k.getX()+k.getWidth()/2-16&&y==k.getY()+3)return itemHint(b,i==0,k,text);
         }
         if(text.equals("[Triangle]")){var k=JekHints.goldButton();return k==null?null:button(b,"",TRIANGLE,k.getX()+8+HINT,k.getY()+k.getHeight()/2+getCapHeight()/2);}
         var icon=JekHints.interact;
         if(icon==null||x!=icon.getX()+44)return super.draw(b,text,x+16-new GlyphLayout(this,text).width/2,y);
+        if(JekPick.several())return null; // JekPick names the chosen one
         getData().setScale(0.7f);
         try{return super.draw(b,text,icon.getX()+(icon.getWidth()-new GlyphLayout(this,text).width)/2,icon.getY()-3);}
         finally{getData().setScale(0.5f);}
     }
     /** Inside the button, at its left end and level with its text. */
-    private GlyphLayout itemHint(Batch b,boolean r2,net.fdgames.UI.H k){
+    private GlyphLayout itemHint(Batch b,boolean r2,net.fdgames.UI.H k,String key){
         float middle=k.getY()+k.getHeight()/2;
-        if(!r2)return button(b,"",SQUARE,k.getX()+14+HINT,middle+getCapHeight()/2);
+        if(!r2&&!JekInput.mouse)return button(b,"",SQUARE,k.getX()+14+HINT,middle+getCapHeight()/2);
         getData().setScale(0.6f);
-        try{return super.draw(b,"R2",k.getX()+8,middle+getCapHeight()/2);}
+        try{return super.draw(b,JekInput.mouse?key.substring(1,key.length()-1):"R2",k.getX()+8,middle+getCapHeight()/2);}
         finally{getData().setScale(0.5f);}
     }
+    /** Who or what is chosen, and how to choose another. */
+    void pick(Batch b,String name,float middle,float right,float y){
+        var c=new Color(getCache().getColor());float sx=getScaleX(),sy=getScaleY();
+        getData().setScale(NAME);
+        for(String line:new String[]{"[R2]",name,"< R >"}){
+            getCache().setColor(line==name?Color.WHITE:net.fdgames.UI.P.b);
+            if(line.isEmpty())continue;
+            float w=new GlyphLayout(this,line).width;super.draw(b,line,Math.min(middle-w/2,right-w),y);y-=LINE;
+        }
+        getData().setScale(sx,sy);getCache().setColor(c);
+    }
+    private static final float LINE=26;
     private static final float HINT=16,NAME=0.7f,ICON=28;
     /** Button names for JekHud, from the given left end and top. */
     void under(Batch b,int which,float x,float y){
@@ -57,6 +74,7 @@ final class JekPadFont extends BitmapFont {
         getData().setScale(NAME);getCache().setColor(net.fdgames.UI.P.b);
         String text=which==0?"L2":which==3?JekDesk.button("Touchpad"):"L2+";
         int icon=which==1?LEFT:which==2?CROSS:-1;
+        if(JekInput.mouse){var k=net.fdgames.ek.Settings.b;text=""+(which==0?k.character:which==1?k.companion:which==2?k.recovery:k.map);icon=-1;}
         button(b,text,icon,x+new GlyphLayout(this,text).width+(icon<0?0:ICON)-16,y);
         getData().setScale(sx,sy);getCache().setColor(c);
     }
@@ -67,6 +85,9 @@ final class JekPadFont extends BitmapFont {
             case 0,4->icon=SQUARE;case 1,5->icon=TRIANGLE;case 2,6->text+="L1";case 3,7->text+="R1";
             case 8->icon=LEFT;case 9->icon=UP;case 10->icon=RIGHT;default->icon=DOWN;
         }
+        if(JekInput.mouse){var k=net.fdgames.ek.Settings.b;icon=-1;text=""+switch(which){
+            case 0->k.skill1;case 1->k.skill2;case 2->k.skill3;case 3->k.skill4;case 4->k.skill5;case 5->k.skill6;case 6->k.skill7;case 7->k.skill8;
+            case 8->k.quickItem1;case 9->k.quickItem2;case 10->k.quickItem3;case 11->k.quickItem4;default->k.quickItem5;};}
         var c=new Color(getCache().getColor());float sx=getScaleX(),sy=getScaleY();
         getData().setScale(NAME);getCache().setColor(net.fdgames.UI.P.b);
         float width=new GlyphLayout(this,text).width+(icon<0?0:ICON);

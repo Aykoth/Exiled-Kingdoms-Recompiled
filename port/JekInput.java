@@ -4,7 +4,8 @@ import java.util.*;
 
 /**
  * Controller-only input. JekFocus turns menu selection into touches; gameplay reads the pad through
- * JekControllers. There is no pointer.
+ * JekControllers. There is no pointer, except in the PC version: there, mouse and keyboard go to the game as they are
+ * for as long as they are the last thing used.
  */
 final class JekInput implements Input {
     static JekInput instance;
@@ -21,7 +22,52 @@ final class JekInput implements Input {
     private boolean touched,justTouched,keyboard,map,swallow;
     private long eventTime;
 
-    JekInput(int width,int height){this.width=width;this.height=height;lastX=width/2;lastY=height/2;instance=this;}
+    JekInput(int width,int height){this.width=width;this.height=height;lastX=width/2;lastY=height/2;instance=this;if(JekDesk.PC){JekPad.nPc();mouse=true;}}
+    /** PC version: mouse and keyboard were used last, not the controller. */
+    static boolean mouse;
+    private final int[] events=new int[1024];
+    private int mouseButtons;
+    private static int cursor=-1;
+    static void cursor(int id){if(id==cursor)return;cursor=id;if(JekDesk.PC)JekPad.nPoint(id,mouse);}
+    /** All let go, when the player changes to the other kind of control or to another window. */
+    private void release(){
+        for(int k=0;k<256;k++)if(keys[k])key(k,false);
+        if(touched){touched=false;var p=pressed!=null?pressed:processor;pressed=null;if(p!=null)p.touchUp(lastX,lastY,0,0);}
+        mouseButtons=0;
+    }
+    /** Mouse and keyboard, in the order in which they came. True while they are in use. */
+    private boolean pc(boolean gameplay,float dt){
+        int n=JekPad.nEvents(events);boolean before=mouse;
+        int[] s=JekPad.state;
+        if((s[1]&~0)!=0||Math.abs(axis(s[2]))+Math.abs(axis(s[3]))+Math.abs(axis(s[4]))+Math.abs(axis(s[5]))>0.5f)mouse=false;
+        else for(int i=0;i<n;i++)if(events[i*4]==1||events[i*4]==4||events[i*4]==6||events[i*4]==7){mouse=true;break;}
+        if(mouse!=before){release();JekPad.nPoint(cursor,mouse);lastX=width/2;lastY=height/2;OriginalGameBootHost.log(mouse?"mouse and keyboard":"controller");}
+        if(!mouse)return false;
+        buttons=0;Arrays.fill(axes,0);
+        for(int i=0;i<n;i++){
+            int a=events[i*4+1],b=events[i*4+2],c=events[i*4+3];
+            switch(events[i*4]){
+                case 1->{
+                    if(a==ESCAPE&&JekMenu.shown()){JekMenu.hide();break;}
+                    if(a>0&&a<256&&!keys[a]){keys[a]=just[a]=true;if(processor!=null)processor.keyDown(a);}}
+                case 2->{if(a>0&&a<256&&keys[a]){keys[a]=false;if(processor!=null)processor.keyUp(a);}} // "just" stays for this frame: a quick tap counts
+                case 3->{if(processor!=null)processor.keyTyped((char)a);}
+                case 4->{place(a,b);mouseButtons|=1<<c;if(c==0)touched=justTouched=true;if(processor!=null)processor.touchDown(lastX,lastY,0,c);}
+                case 5->{place(a,b);mouseButtons&=~(1<<c);if(c==0)touched=false;if(processor!=null)processor.touchUp(lastX,lastY,0,c);}
+                case 6->{place(a,b);if(processor!=null){if(mouseButtons!=0)processor.touchDragged(lastX,lastY,0);else processor.mouseMoved(lastX,lastY);}}
+                case 7->{if(processor!=null)processor.scrolled(-b,-a);}
+                case 8->release();
+                default->{}
+            }
+        }
+        focus.update(null,false);
+        if(gameplay){JekPadFont.names();JekHints.frame(gameStage());}
+        JekHints.quick(false,gameplay&&keys[QUICKLOAD],true,dt);
+        return true;
+    }
+    private static final int QUICKLOAD=251; // F8, beside the game's own F9 for quick save
+    /** From the window's points to the picture's, which has half the size on a 4K screen. */
+    private void place(int x,int y){int k=JekDisplay.scale();lastX=x/k;lastY=y/k;}
     boolean quitRequested(){return (JekPad.state[0]&JekPad.QUIT)!=0;}
     private boolean pad(int bit){return (buttons&(1<<bit))!=0;}
     private static float axis(int raw){float v=Math.max(-1f,raw/32767f);return Math.abs(v)<0.18f?0:v;}
@@ -50,6 +96,11 @@ final class JekInput implements Input {
         Arrays.fill(just,false);justTouched=false;eventTime=System.nanoTime();
         JekPad.poll();
         int[] s=JekPad.state;
+        if(JekDesk.PC){
+            Stage shown=gameplay?gameStage():processor instanceof Stage t?t:null;JekMenu.extend(shown,gameplay);
+            if(pc(gameplay,dt))return;
+            s[0]&=~(JekPad.TEXT_DONE|JekPad.KEYBOARD);
+        }
         if((s[0]&JekPad.TEXT_DONE)!=0)deliverText();
         keyboard=(s[0]&JekPad.KEYBOARD)!=0;
         buttons=keyboard?0:s[1];
@@ -124,20 +175,24 @@ final class JekInput implements Input {
         if(focus.active())stale=buttons;else stale&=buttons;
         for(int[] p:FIRST)key(p[1],gameplay&&!focus.active()&&!shift()&&pad(p[0])&&(stale>>p[0]&1)==0);
         for(int[] p:SECOND){boolean on=second&&pad(p[0])&&(stale>>p[0]&1)==0;any|=on;key(p[1],on);}
+        boolean chart=second&&pad(JekPad.UP)&&(stale>>JekPad.UP&1)==0;any|=chart; // the map without a touchpad, for streaming to a PlayStation Portal
         boolean tap=false;
         if(gameplay)JekPadFont.names();
         if(pad(JekPad.L2)){if(!shiftHeld){shiftUsed=false;shiftTime=0;}shiftTime+=dt;shiftUsed|=any;}
         else tap=shiftHeld&&!shiftUsed&&shiftTime<0.4f;
         shiftHeld=pad(JekPad.L2);
         key(KEY_C,again==KEY_C||gameplay&&tap);
-        key(KEY_M,gameplay&&pad(JekPad.TOUCHPAD));
+        key(KEY_M,gameplay&&pad(JekPad.TOUCHPAD)||chart);
         // R2 interacts, and in the loot window it is Take All; the press that opened the window does not count.
         boolean loot=gameplay&&looting();
         // With an item chosen, R2 is the button below it. One press does one of these, whatever the window becomes.
         boolean items=gameplay&&focus.items();
         if(!pad(JekPad.R2))use=0;
         else if(use==0)use=!focus.active()?1:loot?2:items&&JekHints.usable(true)?3:4;
-        key(INTERACT,gameplay&&(use==1&&!focus.active()||use==2&&loot));
+        // Of several people or things in reach, the right stick chooses.
+        boolean near=gameplay&&!focus.active()&&!map;JekPick.frame(near,near?axes[2]:0);
+        boolean picked=near&&use==1&&(chose||!useHeld&&JekPick.take());chose=picked;useHeld=pad(JekPad.R2);
+        key(INTERACT,gameplay&&!picked&&(use==1&&!focus.active()||use==2&&loot));
         key(TAKE,use==3&&items);
         if(!pad(JekPad.SQUARE))other=0;
         else if(other==0)other=items&&JekHints.usable(false)?1:2;
@@ -148,6 +203,7 @@ final class JekInput implements Input {
     private static final int[][] SECOND={{JekPad.SQUARE,12},{JekPad.TRIANGLE,13},{JekPad.L1,14},{JekPad.R1,15},
         {JekPad.CROSS,46},{JekPad.LEFT,42},{JekPad.RIGHT,40},{JekPad.DOWN,248}}; // recovery, companion, journal, item 5
     private static final int[][] FIRST={{JekPad.LEFT,244},{JekPad.UP,245},{JekPad.RIGHT,246},{JekPad.DOWN,247}};
+    private boolean chose,useHeld;
     private int stale;
     private boolean shiftHeld,shiftUsed;private float shiftTime;
     private boolean shift(){return pad(JekPad.L2)&&!focus.active();}
@@ -217,7 +273,7 @@ final class JekInput implements Input {
     public boolean justTouched(){return justTouched;}
     public float getPressure(){return touched?1:0;}
     public float getPressure(int p){return p==0?getPressure():0;}
-    public boolean isButtonPressed(int b){return false;} // polled only for walking with the mouse
+    public boolean isButtonPressed(int b){return mouse&&(mouseButtons>>b&1)!=0;} // polled only for walking with the mouse
     public boolean isButtonJustPressed(int b){return b==0&&justTouched;}
     public boolean isKeyPressed(int k){
         if(k==-1){for(boolean b:keys)if(b)return true;return false;}
@@ -229,7 +285,7 @@ final class JekInput implements Input {
     }
     public void setInputProcessor(InputProcessor p){processor=p;}
     public InputProcessor getInputProcessor(){return processor;}
-    public void setOnscreenKeyboardVisible(boolean on){if(on&&!keyboard)JekPad.textInput(true);}
+    public void setOnscreenKeyboardVisible(boolean on){if(on&&!keyboard&&!JekDesk.PC)JekPad.textInput(true);}
     public void setOnscreenKeyboardVisible(boolean on,Input$OnscreenKeyboardType t){setOnscreenKeyboardVisible(on);}
     public void getTextInput(Input$TextInputListener l,String a,String b,String c){throw new UnsupportedOperationException("text dialog");}
     public void getTextInput(Input$TextInputListener l,String a,String b,String c,Input$OnscreenKeyboardType t){getTextInput(l,a,b,c);}

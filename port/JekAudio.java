@@ -8,8 +8,12 @@ final class JekAudio {
     static String open(){return nOpen();}
     static float peak(){return nPeak();}
     static void close(){nClose();}
+    private static final java.util.Set<Integer> loaded=new java.util.HashSet<>();
+    private static void free(int id){if(loaded.remove(id))nFree(id);}
+    /** Before the other game starts: every sound goes, the sound device stays. */
+    static void release(){for(int id:loaded)nFree(id);loaded.clear();}
     private static int load(FileHandle f,boolean stream){
-        int id=nLoad(f.readBytes(),stream);if(id==0)OriginalGameBootHost.log("cannot decode sound "+f.path());return id;
+        int id=nLoad(f.readBytes(),stream);if(id!=0)loaded.add(id);else OriginalGameBootHost.log("cannot decode sound "+f.path());return id;
     }
     static final class Effect implements Sound {
         private final int id;
@@ -23,7 +27,7 @@ final class JekAudio {
         public void stop(){nSet(id,0,0,0);}
         public void pause(){nSet(id,0,1,0);}
         public void resume(){nSet(id,0,2,0);}
-        public void dispose(){nFree(id);}
+        public void dispose(){free(id);}
         private void one(long h,int what,float v){if(h>0)nSet(id,h,what,v);}
         public void stop(long h){one(h,0,0);}
         public void pause(long h){one(h,1,0);}
@@ -53,7 +57,7 @@ final class JekAudio {
         public void setPan(float p,float v){pan=p;set(5,p);setVolume(v);}
         public void setPosition(float s){} // the game never seeks
         public float getPosition(){return 0;}
-        public void dispose(){voice=0;if(id!=0)nFree(id);id=0;}
+        public void dispose(){voice=0;if(id!=0)free(id);id=0;}
         public void setOnCompletionListener(Music$OnCompletionListener l){} // nor waits for an end
     }
     private static native String nOpen();

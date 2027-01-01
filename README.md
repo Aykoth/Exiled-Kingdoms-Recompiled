@@ -1,12 +1,12 @@
 # Exiled Kingdoms Recompiled
 
-![Platform](https://img.shields.io/badge/Platform-PS5%20%7C%20Steam%20Deck-003791) ![Version](https://img.shields.io/badge/Version-0.9.0%20beta-238636) ![License](https://img.shields.io/badge/License-GPL--3.0-blue) ![Assets](https://img.shields.io/badge/Assets-BYOA-orange) ![Title ID](https://img.shields.io/badge/Title%20ID-PPSA99879-8957e5)
+![Platform](https://img.shields.io/badge/Platform-PS5%20%7C%20Steam%20Deck-003791) ![Version](https://img.shields.io/badge/Version-0.9.1%20beta-238636) ![License](https://img.shields.io/badge/License-GPL--3.0-blue) ![Assets](https://img.shields.io/badge/Assets-BYOA-orange) ![Title ID](https://img.shields.io/badge/Title%20ID-PPSA99879-8957e5)
 
 An **unofficial** port that plays **your own Steam copy** of Exiled Kingdoms on a PS5 that can run homebrew, and on the Steam Deck. It is the original game, on Java 17, with native graphics and sound and full controller support.
 
 **No file of the game is included.** You need Exiled Kingdoms for PC from Steam, version 1.3.1210. This project is not affiliated with or endorsed by the game's developer, Valve or Sony.
 
-> **v0.9.0 is a beta.** It was made and tested with one PS5 and one Steam Deck. Keep a copy of saves you care about, and please report problems in Issues.
+> **v0.9.1 is a beta.** It was made and tested with one PS5 and one Steam Deck. Keep a copy of saves you care about, and please report problems in Issues.
 
 ## What it adds
 - Controller play everywhere, with the button names on screen
@@ -16,7 +16,7 @@ An **unofficial** port that plays **your own Steam copy** of Exiled Kingdoms on 
 - **Enhanced artwork** (optional): sharper pictures at four times the size, made on your own PC from your own copy
 - Trophies kept on the console (PS5; not PSN trophies)
 - Optional cheats, always off when the game starts
-- **Quests that could get stuck for good are repaired** (from the next version): [every quest, every fix and where to look](QUEST-FIXES.md)
+- **Quests that could get stuck for good are repaired:** [every quest, every fix and where to look](QUEST-FIXES.md)
 
 ## PS5
 1. Install `PPSA99879` from the release with your usual homebrew method (folder `/data/homebrew/PPSA99879`).
@@ -59,9 +59,10 @@ The game uses the artwork from its next start; switch it in Options, Display, Ar
 | D-pad | D-pad | Quick items |
 | L2 + Cross | L2 + A | Heal |
 | R2 | R2 | Interact, Take All, main button of a window |
+| Right stick left, right | Right stick left, right | Choose between several people or things in reach |
 | L2 (tap) | L2 (tap) | Character |
 | L2 + D-pad left, right | L2 + D-pad left, right | Companion, journal |
-| Touchpad | View | Map |
+| Touchpad, or L2 + D-pad up | View, or L2 + D-pad up | Map |
 | Options | Menu | Menu |
 | Hold L3, hold R3 | Hold L3, hold R3 | Quick save, quick load |
 
@@ -83,7 +84,6 @@ The game uses the artwork from its next start; switch it in Options, Display, Ar
 - **The right file:** the game file is checked before it starts. Another version or a damaged file gives a message, not a crash.
 
 ## What is next
-- The **[quest fixes](QUEST-FIXES.md)**, in the next version
 - Support for the **Sorrow Mod**, a large fan-made mod of Exiled Kingdoms. It is released as an Android app, so it must first be studied how it can run here. As with the game, you would bring your own copy of the mod.
 - Fixes for what players report in [Issues](https://github.com/Aykoth/Exiled-Kingdoms-Recompiled/issues)
 

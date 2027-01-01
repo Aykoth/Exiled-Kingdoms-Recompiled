@@ -1,6 +1,8 @@
 /** The Steam Deck (Linux) version: other button names, a screen of its own size. Off on the PS5. */
 final class JekDesk {
     static final boolean ON=Boolean.getBoolean("jek.desktop");
+    /** The PC version: mouse and keyboard as in the original game, and the controller for whoever picks it up. */
+    static final boolean PC=Boolean.getBoolean("jek.pc");
     static String button(String name){
         if(!ON)return name;
         switch(name){
