@@ -1,5 +1,7 @@
 # Exiled Kingdoms Recompiled
 
+![Platform](https://img.shields.io/badge/Platform-PS5%20%7C%20Steam%20Deck-003791) ![Version](https://img.shields.io/badge/Version-0.9.0%20beta-238636) ![License](https://img.shields.io/badge/License-GPL--3.0-blue) ![Assets](https://img.shields.io/badge/Assets-BYOA-orange) ![Title ID](https://img.shields.io/badge/Title%20ID-PPSA99879-8957e5)
+
 An **unofficial** port that plays **your own Steam copy** of Exiled Kingdoms on a PS5 that can run homebrew, and on the Steam Deck. It is the original game, on Java 17, with native graphics and sound and full controller support.
 
 **No file of the game is included.** You need Exiled Kingdoms for PC from Steam, version 1.3.1210. This project is not affiliated with or endorsed by the game's developer, Valve or Sony.
@@ -45,6 +47,27 @@ Saves are in `~/.local/share/exiled-kingdoms-recompiled`.
 | Touchpad | View | Map |
 | Options | Menu | Menu |
 | Hold L3, hold R3 | Hold L3, hold R3 | Quick save, quick load |
+
+## Technical details
+| | PS5 | Steam Deck |
+| --- | --- | --- |
+| Game | the original program of your Steam copy, unchanged, version 1.3.1210 | the same |
+| Java | OpenJDK 17 (HotSpot), built for the console, interpreter only | Eclipse Temurin 17, with its normal compiler |
+| Java memory | up to 128 MB | up to 768 MB |
+| Graphics | OpenGL through [ps5-opengl](https://github.com/BlackBearRevived/ps5-opengl), no emulation | the Deck's own OpenGL driver |
+| Resolution | 1080p, or 4K as a choice | the screen's own |
+| Frame rate measured | 60 fps, in 1080p and in 4K | about 115 fps in a test of 24 areas |
+| Sound | game music and effects, decoded with minimp3 | the same |
+| Tested on | one PS5, firmware 13.60 | one Steam Deck |
+
+- **How it works:** Exiled Kingdoms is a Java game made with libGDX 1.9.12. The port starts the game's own program from your file and replaces only what sits below it: window, graphics, sound, controller and files. Nothing in your copy is changed.
+- **Speed:** without a compiler, Java is slow on the console, so the heavy drawing work was moved from Java to native code, and many small draws are joined into a few large ones.
+- **Enhanced artwork:** the pictures are enlarged four times with Real-ESRGAN (model x4plus) and stored as 415 BC7 textures in one file of 2.2 GB. The game swaps them in while it draws.
+- **The right file:** the game file is checked before it starts. Another version or a damaged file gives a message, not a crash.
+
+## What is next
+- Support for the **Sorrow Mod**, a large fan-made mod of Exiled Kingdoms. It is released as an Android app, so it must first be studied how it can run here. As with the game, you would bring your own copy of the mod.
+- Fixes for what players report in [Issues](https://github.com/Aykoth/Exiled-Kingdoms-Recompiled/issues)
 
 ## Source
 - `port/`: the port. `Jek*.java` and `OriginalGameBootHost.java` run beside the game; `startup.cpp`, `dispatch.cpp` and the `.inc` files are the native part.
