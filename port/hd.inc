@@ -1,4 +1,4 @@
-// 065: enhanced art. The pack (art-hd/pack.py) holds pages of compressed pieces, found by the pixels of the original picture.
+// 065: enhanced art. The pack (made by setup/artwork.py) holds pages of compressed pieces, found by the pixels of the original picture.
 // The game keeps its own pictures and sizes. A sprite is drawn from the pages once they are here and from the original until then,
 // so a missing or refused page costs nothing but sharpness. Pages live in a few big textures that are made once and used again.
 namespace hd {

@@ -9,4 +9,4 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$D" "$T/start" "$T/port"
 cp -r ../port/adapter-classes/. "$T/port"; "$JDK17_DECK/bin/javac" --release 17 -d "$T/port" HelloLts.java; "$JDK17_DECK/bin/jar" --create --file "$D/port.jar" -C "$T/port" .
 cp ../port/host-native/desktop/libjekglbridge.so ../port/host-native/libgdx64.so exiled-kingdoms.sh README.txt ../port/art/icon0.png "$D/"; cp -r ../licenses "$D/licenses"; cp ../port/art/Cinzel-OFL.txt ../LICENSE "$D/licenses/"; chmod +x "$D/exiled-kingdoms.sh"
 ! find "$D" -name '*.exe' -o -name '*.sav' -o -name '*.pak' | grep .
-tar -C "$1" -czf "$D.tar.gz" "$(basename "$D")"; du -sh "$D" "$D.tar.gz"; sha256sum "$D.tar.gz"
+tar -C "$1" --owner=0 --group=0 --numeric-owner -czf "$D.tar.gz" "$(basename "$D")"; du -sh "$D" "$D.tar.gz"; sha256sum "$D.tar.gz"

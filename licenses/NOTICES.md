@@ -19,7 +19,13 @@ Additional permission for that source, under section 7 of the GPL version 3: you
 | stb_image | both | Sean Barrett | public domain or MIT |
 | minimp3 | both | lieff | CC0 |
 | zlib, minizip | PS5 | Jean-loup Gailly, Mark Adler and contributors | zlib |
-| Python, PyQt6 and Qt 6 | Setup for Windows | Python Software Foundation; Riverbank Computing; The Qt Company | PSF licence; GPL-3.0; LGPL-3.0 |
+| Python, PyQt6 and Qt 6 | Setup | Python Software Foundation; Riverbank Computing; The Qt Company | PSF licence; GPL-3.0; LGPL-3.0 |
+| NumPy with OpenBLAS, Pillow with its image libraries | Setup | NumPy developers; OpenBLAS; Jeffrey A. Clark and contributors | BSD-3-Clause; MIT-CMU; texts in the program |
+| [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) and its model realesrgan-x4plus | Setup | Xintao Wang | BSD-3-Clause, `setup/licences` |
+| [realesrgan-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) | Setup | Xintao Wang, nihui | MIT, `setup/licences` |
+| [ncnn](https://github.com/Tencent/ncnn) | Setup | Tencent and contributors | BSD-3-Clause, `setup/licences` |
+| vcomp140.dll, Visual C++ runtime | Setup for Windows | Microsoft | Microsoft's redistributable files |
+| libxcb parts, libxkbcommon; AppImage start-up program with libfuse and SquashFUSE | Setup for the Steam Deck | their authors | MIT; MIT, LGPL-2.1, BSD-2-Clause |
 | Cinzel (font of the artwork) | both | The Cinzel Project Authors | SIL OFL 1.1, `port/art/Cinzel-OFL.txt` |
 
 The texts are in this folder, and in `licenses/` of the PS5 package. The source of everything under the GPL is attached to each release.

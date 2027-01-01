@@ -19,3 +19,8 @@ __pycache__/
 *.bin
 *.dds
 *.zip
+setup/bc7.dll
+setup/bc7.so
+setup/ai/
+setup/windows/python-licences/
+setup/deck/

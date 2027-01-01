@@ -13,6 +13,7 @@ An **unofficial** port that plays **your own Steam copy** of Exiled Kingdoms on 
 - 1080p, or 4K as a choice (PS5)
 - A larger HUD and larger windows for the TV
 - Quick save and quick load
+- **Enhanced artwork** (optional): sharper pictures at four times the size, made on your own PC from your own copy
 - Trophies kept on the console (PS5; not PSN trophies)
 - Optional cheats, always off when the game starts
 
@@ -26,11 +27,26 @@ An **unofficial** port that plays **your own Steam copy** of Exiled Kingdoms on 
 Tested on firmware 13.60 only. Saves are in `/data/ek-java/user`; logs are `/data/JEK004-*.log`.
 
 ## Steam Deck
+**With a Windows PC** (everything in one file, with the artwork): in Setup, open the page **Steam Deck** and press **Make the file for the Steam Deck**. Copy the file to the Deck, right click it there and choose Extract, then right click `exiled-kingdoms.sh` in the new folder and choose Add to Steam. Do not share that file: your copy of the game is in it.
+
+**On the Deck alone:**
 1. Install Exiled Kingdoms in Steam.
-2. In desktop mode, unpack the Deck package, for example into your home folder.
-3. In Steam: Games, Add a Non-Steam Game, Browse, `exiled-kingdoms.sh`. Then play in game mode.
+2. In desktop mode, download `…-Setup-SteamDeck.AppImage`, allow it to run (right click, Properties, Permissions, "Is executable") and open it.
+3. Press **Install**. It checks your copy, installs the game, and adds it to Steam with its pictures. Then play in game mode.
+
+To update, run a newer Setup and press Install again: saves and artwork stay. Without Setup: unpack `…-SteamDeck.tar.gz` and add its `exiled-kingdoms.sh` to Steam as a non-Steam game.
+
+Tested on a Steam Deck. It may or may not work on other Linux PCs.
 
 Saves are in `~/.local/share/exiled-kingdoms-recompiled`.
+
+## Enhanced artwork
+The artwork is not in the download, because it is made from the game's own pictures. Setup makes it on a PC from your copy, with the AI enlarger Real-ESRGAN. You need a graphics card with Vulkan, 15 GB of free space while it works (2.2 GB afterwards) and time: about an hour with a good graphics card. You can stop and go on later.
+
+- **PS5:** in Setup on your PC, press **Make the artwork**, then **Send the artwork to the PS5**.
+- **Steam Deck:** the file that Setup on Windows makes for the Deck already holds it. Or copy the finished `enhanced-art.pak` to the Deck and choose it in Setup there. That Setup can also make it on the Deck itself; by our measurement that takes about 3 hours, so plug it in.
+
+The game uses the artwork from its next start; switch it in Options, Display, Artwork. Please do not share the finished file.
 
 ## Controls
 | PS5 | Steam Deck | |
@@ -71,8 +87,7 @@ Saves are in `~/.local/share/exiled-kingdoms-recompiled`.
 
 ## Source
 - `port/`: the port. `Jek*.java` and `OriginalGameBootHost.java` run beside the game; `startup.cpp`, `dispatch.cpp` and the `.inc` files are the native part.
-- `port/art-hd/`: makes enlarged pictures from your own copy. Do not share the result.
-- `setup/`: Setup for PC (`python3 setup/setup.py`, needs PyQt6).
+- `setup/`: Setup for Windows and for the Steam Deck (`python3 setup/setup.py`, needs PyQt6, NumPy and Pillow). `artwork.py` makes the enhanced artwork.
 - `deck/`: the Steam Deck version. It uses none of the PS5 code.
 - `patches/`: changes to the Java for the console.
 - `docs/BUILD.md`: how to build everything.
@@ -82,6 +97,7 @@ This port stands on the work of others:
 - **BlackBear** ([ps5-opengl](https://github.com/BlackBearRevived/ps5-opengl), [ps5-native-app-boilerplate](https://github.com/BlackBearRevived/ps5-native-app-boilerplate)), with mpereiraesaa and mihawk-99
 - **mateo-cogeanu** ([ps5-java25-homebrew](https://github.com/mateo-cogeanu/ps5-java25-homebrew))
 - **John Törnblom** and contributors ([PS5 payload SDK](https://github.com/ps5-payload-dev/sdk))
+- **Xintao Wang** and contributors ([Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)), nihui and Tencent (ncnn), for the enhanced artwork
 - OpenJDK, Eclipse Temurin, libGDX, SDL, Mesa, minimp3, stb, zlib and the Cinzel font
 
 The code was written with the help of AI (Claude), and the background artwork was made with AI.

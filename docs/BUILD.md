@@ -12,3 +12,8 @@ Copy `config.example.sh` to `config.sh` and fill it in. The game file is only us
   `HelloLts.java`, `startup.cpp`, `build-java.sh` and `host-test/run.sh`.
 - `port/art/start-screens.py start-screens.zip`: the messages of the first start (`package.py` runs it). `port/art/make-art.py` makes the home screen pictures. Both need Python with numpy and Pillow.
 - `port/host-test/start-test.sh DIR` builds a Linux test of the first-start screen.
+
+## Setup
+The enlarger is `realesrgan-ncnn-vulkan` from release v0.2.5.0 of xinntao/Real-ESRGAN (Windows and Linux packages); `AI` is its folder.
+- Windows: `setup/windows/make-bc7.sh` (on Linux, with clang and lld) makes `setup/bc7.dll`; then on Windows `setup/windows/build.ps1 -Work DIR -Python python.exe -Ai AI`.
+- Steam Deck: `setup/linux/build.sh PYTHON AI APPIMAGETOOL Exiled-Kingdoms-Recompiled-Deck.tar.gz OUT.AppImage`, after `deck/build.sh`. The released one uses Python 3.14.11 of python-build-standalone 20261215.

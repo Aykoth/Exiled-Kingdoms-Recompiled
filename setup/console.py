@@ -1,10 +1,10 @@
-"""Sends the game file to the PS5 over FTP (ftpsrv). Nothing else on the console is touched: saves and enhanced art stay."""
+"""Sends the game file or the enhanced artwork to the PS5 over FTP (ftpsrv). Nothing else on the console is touched: saves stay."""
 import hashlib
 from ftplib import FTP, all_errors, error_perm, error_reply
 
 FOLDER = "/data/ek-java"
-TARGET = FOLDER + "/exiledkingdoms.exe"
-PART = TARGET + ".part"          # renamed only when it is whole and compared
+GAME = "exiledkingdoms.exe"
+ART = "enhanced-art.pak"
 
 
 class Stopped(Exception):
@@ -53,8 +53,10 @@ def digest(ftp, path, step):
     return h.hexdigest()
 
 
-def send(ftp, local, progress=lambda text, done, total: None, stopped=lambda: False):
+def send(ftp, local, progress=lambda text, done, total: None, stopped=lambda: False, name=GAME):
     """Returns 'sent' or 'present'."""
+    target = FOLDER + "/" + name
+    part = target + ".part"      # renamed only when it is whole and compared
     size = local.stat().st_size
 
     def counter(text):
@@ -75,19 +77,21 @@ def send(ftp, local, progress=lambda text, done, total: None, stopped=lambda: Fa
     if entries(ftp, "/data").get("ek-java", ("", 0))[0] != "d":
         ftp.mkd(FOLDER)
     there = entries(ftp, FOLDER)
-    if there.get("exiledkingdoms.exe") == ("-", size) and digest(ftp, TARGET, counter("Comparing the file on the PS5")) == want:
+    if there.get(name) == ("-", size) and digest(ftp, target, counter("Comparing the file on the PS5")) == want:
         return "present"
     try:
         step = counter("Sending")
         with local.open("rb") as f:
-            ftp.storbinary("STOR " + PART, f, 1 << 18, lambda chunk: step(len(chunk)))
-        if digest(ftp, PART, counter("Checking what arrived")) != want:
+            ftp.storbinary("STOR " + part, f, 1 << 18, lambda chunk: step(len(chunk)))
+        if digest(ftp, part, counter("Checking what arrived")) != want:
             raise OSError("The file on the PS5 is not the same as the one on this PC. Please try again.")
-        ftp.rename(PART, TARGET)
+        if name in there:
+            delete(ftp, target)
+        ftp.rename(part, target)
     except BaseException:
         try:                     # the connection may be in the middle of a transfer, so use a new one
             with connect(ftp.host, ftp.port) as again:
-                delete(again, PART)
+                delete(again, part)
         except all_errors:
             pass
         raise
