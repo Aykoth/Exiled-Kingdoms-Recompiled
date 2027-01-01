@@ -1,0 +1,156 @@
+diff --git a/Development/THIRD_PARTY_NOTICES.md b/Development/THIRD_PARTY_NOTICES.md
+index 6d5549d..4b7a6f7 100644
+--- a/Development/THIRD_PARTY_NOTICES.md
++++ b/Development/THIRD_PARTY_NOTICES.md
+@@ -2,11 +2,11 @@
+ 
+ The native title uses the renderer, startup code, allocation bridge, build
+ converter and source-generated libc runtime from BlackBearReloaded's
+-[ps5-native-app-boilerplate](https://github.com/blackbearreloaded/ps5-native-app-boilerplate)
+-at commit `e79502f4ce3c278e41c172fe14b6ffe5164b29d3`.
++[ps5-native-app-boilerplate](https://github.com/BlackBearRevived/ps5-native-app-boilerplate)
++at commit `1b8dc0181f8cbfefdea43985cdc84967f5500ee1`.
+ Copyright (C) 2026 BlackBearReloaded. Licensed GPL-3.0-or-later.
+-The source is cached at `.tools/native-app`; `make package` fetches the pinned
+-source when absent. The package includes its GPL license.
++The source is cached at `.tools/native-app`; the local pin is verified against the
++maintained upstream commit. The package includes its GPL license.
+ 
+ The VideoOut renderer is vendored under `native/renderer/`, retaining upstream
+ attribution, and extended locally with antialiased font coverage and rounded
+@@ -24,9 +24,18 @@ use the pinned public SDK v0.42. Controller ABI reference:
+ https://github.com/blackbearreloaded/ps5-native-gamepad-input-research
+ 
+ The local controller-tester sources are licensed GPL-3.0-or-later. The host
+-converter links the system zlib library (zlib license); that host library is
+-not included in the console package. No vendor runtime modules are bundled.
++converter links the system zlib library. The isolated Java 17 consumer test also
++links target-built zlib 1.3.2 statically (`.tools/zlib-1.3.2/libz-ps5.a`); its
++license is included with the test package. No vendor runtime modules are bundled.
+ 
+ ## Optional native storage build tools
+ 
+ The opt-in builder retrieves pinned Zstd JNI (BSD-2-Clause), Zstandard (BSD-3-Clause or GPL-2.0), SQLite JDBC (Apache-2.0; bundled Zentus notice) and SQLite (public domain). Sources are not vendored here. Generated source trees retain upstream notices; consumers must ship the corresponding LICENSE/NOTICE files with embedded libraries. See docs/java25-native-storage.md for pins and restrictions.
++
++The JEK-003 local consumer test uses libGDX 1.9.12 core Java classes and its
++Gdx2D JNI implementation, under Apache License 2.0. The upstream source is
++pinned at `669b657794ac5223fef90eff435804f843caf25e` in `third_party/libgdx-1.9.12`; the local test package
++contains only the libGDX core class subset needed by Pixmap and the original
++Gdx2D native functions. No Exiled Kingdoms game-specific classes, maps, audio,
++textures, or other game assets are included. The package includes
++`licenses/LIBGDX-LICENSE`.
+diff --git a/Development/tools/java_lts.py b/Development/tools/java_lts.py
+index f3e4ed0..c234e72 100644
+--- a/Development/tools/java_lts.py
++++ b/Development/tools/java_lts.py
+@@ -282,8 +282,10 @@ def main():
+                    '--disable-warnings-as-errors', '--enable-headless-only', '--with-toolchain-type=clang',
+                    '--with-native-debug-symbols=none', '--with-freetype=bundled', '--with-jvm-features=-dtrace',
+                    '--with-sysroot=' + str(sdk), '--with-stdc++lib=dynamic',
+-                   '--with-extra-cxxflags=-fno-stack-protector', '--with-jobs=4',
+-                   'CC=' + str(ROOT / 'tools/java25_cc.py'), 'CXX=' + str(sdk / 'bin/prospero-clang++')]
++                   '--with-extra-cxxflags=-fno-stack-protector', '--with-jobs=' + os.environ.get('JAVA_JOBS', '4'),
++                   '--with-build-user=homebrew',  # not the name of whoever builds it
++                   'CC=' + str(ROOT / 'tools/java25_cc.py'), 'CXX=' + str(sdk / 'bin/prospero-clang++'),
++                   'BUILD_CC=' + str(llvm / 'bin/clang'), 'BUILD_CXX=' + str(llvm / 'bin/clang++')]
+         command += [name + '=' + str(tool(llvm, llvmname)) for name, llvmname in
+                     (('AR', 'llvm-ar'), ('NM', 'llvm-nm'), ('STRIP', 'llvm-strip'),
+                      ('OBJCOPY', 'llvm-objcopy'), ('OBJDUMP', 'llvm-objdump'))]
+diff --git a/Development/tools/package_java_lts_probe.py b/Development/tools/package_java_lts_probe.py
+index b096d43..39b1096 100644
+--- a/Development/tools/package_java_lts_probe.py
++++ b/Development/tools/package_java_lts_probe.py
+@@ -30,6 +30,9 @@ def main():
+     p.add_argument('--library', action='append', default=[])
+     p.add_argument('--link-object', action='append', type=Path, default=[])
+     p.add_argument('--import-stub', action='append', type=Path, default=[])
++    p.add_argument('--license-file', action='append', type=Path, default=[],
++                   help='Additional dependency license to include in the local test title')
++    p.add_argument('--scope', help='Accurate scope description for this consumer qualification package')
+     p.add_argument('--staged-constructors', action='append', default=[], metavar='NAME=SECTION')
+     p.add_argument('--thread-atexit-provider')
+     p.add_argument('--compiler-tls', action='store_true',
+@@ -178,14 +181,17 @@ def main():
+     layout.write_text(script)
+     links = json.loads((resident / 'link-inputs.json').read_text())
+     args = ['--defsym=__cxa_thread_atexit_impl=' + (a.thread_atexit_provider or '0'),
+-            '--defsym=collector_func_load=0', '--defsym=kernel_mprotect=0']
++            '--defsym=collector_func_load=0', '--defsym=kernel_mprotect=0',
++            # The target HotSpot's optional worker-stack diagnostic is a weak
++            # consumer callback. Keep its documented absent/null semantics.
++            '--defsym=ps5_lts_observe_worker_stack=0']
+     args += ['-L' + str(sdk / 'target/lib'), *links, *[str(p.resolve()) for p in a.link_object],
+              *compiler_tls, str(libc)]
+     args += [str(sdk / 'target/lib' / name) for name in ('libpthread.a', 'libc++.a', 'libc++abi.a', 'libunwind.a')]
+     response = work / 'link.rsp'
+     response.write_text('\n'.join(json.dumps(s) for s in args) + '\n')
+     headers = build / 'support/modules_include/java.base'
+-    command = [sys.executable, str(ROOT / 'tools/package_native.py'), '--source', str(probe / 'startup.cpp'),
++    command = [sys.executable, str(ROOT / 'tools/package_native.py'), '--skip-icon-generation', '--source', str(probe / 'startup.cpp'),
+                '--param', str(param), '--extra-link-response', str(response), '--linker-script', str(layout),
+                '--asset-dir', str(assets), '--include-dir', str(headers), '--include-dir', str(headers / 'freebsd'),
+                '--include-dir', str(ROOT / ('java25/lts/probe' if major == 17 else 'java25/lts/probe21'))]
+@@ -193,6 +199,8 @@ def main():
+         command += ['--import-stub', str(stub.resolve(strict=True))]
+     for license_name in ('LICENSE', 'ADDITIONAL_LICENSE_INFO', 'ASSEMBLY_EXCEPTION'):
+         command += ['--license-file', str(source / license_name)]
++    for license_file in a.license_file:
++        command += ['--license-file', str(license_file.resolve(strict=True))]
+     subprocess.run(command, cwd=ROOT, env=env, check=True)
+     # Preserve this probe's symbols before another native package can replace the
+     # shared packaging scratch output. No Java25 application artifacts are rebuilt.
+@@ -206,11 +214,11 @@ def main():
+             if not all(bounds.values()) or int(bounds['start'][1], 16) >= int(bounds['end'][1], 16):
+                 raise ValueError('Consumer constructor stage was empty or missing')
+     verify_package(work, llvm, package, image, metadata, major=major, probe=probe,
+-                   extra_objects=a.link_object, compiler_tls=a.compiler_tls, imageio=a.imageio)
++                   extra_objects=a.link_object, compiler_tls=a.compiler_tls, imageio=a.imageio, scope=a.scope)
+ 
+ 
+ def verify_package(work, llvm, package, image, metadata, *, major=None, probe=None,
+-                   extra_objects=(), compiler_tls=False, imageio=False):
++                   extra_objects=(), compiler_tls=False, imageio=False, scope=None):
+     major = major or { 'PPSA99876': 17, 'PPSA99877': 21 }[metadata['titleId']]
+     probe = probe or ROOT / ('java25/lts/probe' if major == 17 else 'java25/lts/probe21')
+     symbols = work / ('java' + str(major) + '-startup-' + metadata['contentVersion'].split('.')[-1] + '-symbols.elf')
+@@ -259,7 +267,7 @@ def verify_package(work, llvm, package, image, metadata, *, major=None, probe=No
+               'sourceSha256': {(str(f.relative_to(ROOT)) if f.is_relative_to(ROOT) else 'explicit-probe/' + str(f.relative_to(probe))): sha(f) for f in probe.rglob('*') if f.is_file()},
+               'console': 'NOT RUN', 'release': 'Local test only; no release or Store publication',
+               'linkObjectsSha256': {p.name: sha(p) for p in extra_objects},
+-              'scope': 'Genuine' + str(major) + ' interpreter startup/arithmetic/StrictMath/exceptions/JNI/thread/destruction probe'}
++              'scope': scope or ('Genuine' + str(major) + ' interpreter startup/arithmetic/StrictMath/exceptions/JNI/thread/destruction probe')}
+     if compiler_tls:
+         record['compilerTlsSha256'] = {name: sha(work / 'emutls-adapter' / name)
+                                        for name in ('emutls.o', 'backend.o')}
+diff --git a/Development/tools/package_native.py b/Development/tools/package_native.py
+index 8ceda54..afc2b32 100644
+--- a/Development/tools/package_native.py
++++ b/Development/tools/package_native.py
+@@ -13,7 +13,7 @@ import argparse
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ UPSTREAM = ROOT / ".tools/native-app"
+-REVISION = "e79502f4ce3c278e41c172fe14b6ffe5164b29d3"
++REVISION = "1b8dc0181f8cbfefdea43985cdc84967f5500ee1"
+ SDK = ROOT / ".tools/native-sdk/ps5-payload-sdk"
+ WORK = ROOT / "build/native"
+ LLVM_CONFIG = os.environ.get("LLVM_CONFIG", "/opt/homebrew/opt/llvm/bin/llvm-config")
+@@ -42,6 +42,8 @@ def main():
+     parser.add_argument("--source", default="native/main.cpp")
+     parser.add_argument("--param", default="sce_sys/param.json")
+     parser.add_argument("--icon", default="sce_sys/icon0.png")
++    parser.add_argument("--skip-icon-generation", action="store_true",
++                         help="Use the selected icon without rewriting the shared project icon")
+     parser.add_argument("--extra-link-response", help="LLVM linker response file for an experimental embedded runtime")
+     parser.add_argument("--linker-script", default=str(UPSTREAM / "tooling/native/ps5-pie.ld"))
+     parser.add_argument("--license-file", action="append", default=[], help="Additional upstream notice/license to include")
+@@ -85,7 +87,8 @@ def main():
+     llvm = Path(subprocess.check_output([LLVM_CONFIG, "--bindir"], text=True).strip())
+     env = dict(os.environ, LLVM_CONFIG=LLVM_CONFIG)
+     run("python3", ROOT / "tools/bake_fonts.py")
+-    run("python3", ROOT / "tools/generate_icon.py")
++    if not args.skip_icon_generation:
++        run("python3", ROOT / "tools/generate_icon.py")
+     objects = []
+     for name, source in (("main", ROOT / args.source), ("renderer", ROOT / "native/renderer/demo_renderer.cpp"), ("crt", native / "app_crt.cpp"), ("cpp_runtime", native / "app_cpp_runtime.cpp")):
+         obj = WORK / (name + ".o")
