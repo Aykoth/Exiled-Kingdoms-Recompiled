@@ -16,6 +16,7 @@ An **unofficial** port that plays **your own Steam copy** of Exiled Kingdoms on 
 - **Enhanced artwork** (optional): sharper pictures at four times the size, made on your own PC from your own copy
 - Trophies kept on the console (PS5; not PSN trophies)
 - Optional cheats, always off when the game starts
+- **Quests that could get stuck for good are repaired** (from the next version): [every quest, every fix and where to look](QUEST-FIXES.md)
 
 ## PS5
 1. Install `PPSA99879` from the release with your usual homebrew method (folder `/data/homebrew/PPSA99879`).
@@ -82,6 +83,7 @@ The game uses the artwork from its next start; switch it in Options, Display, Ar
 - **The right file:** the game file is checked before it starts. Another version or a damaged file gives a message, not a crash.
 
 ## What is next
+- The **[quest fixes](QUEST-FIXES.md)**, in the next version
 - Support for the **Sorrow Mod**, a large fan-made mod of Exiled Kingdoms. It is released as an Android app, so it must first be studied how it can run here. As with the game, you would bring your own copy of the mod.
 - Fixes for what players report in [Issues](https://github.com/Aykoth/Exiled-Kingdoms-Recompiled/issues)
 
